@@ -100,10 +100,10 @@ Cukup tekan **"Order via WhatsApp"**, chat langsung terbuka dengan pesan yang su
 
 Butuh nge-print tugas atau skripsi tanpa keluar kost? Gunakan fitur **Cetak & Antar**:
 
-- **Upload file PDF** — jumlah halaman langsung terhitung otomatis agar estimasi biaya akurat.
+- **Upload file PDF** — masukkan jumlah halaman secara manual setelah memeriksa PDF untuk menghitung estimasi biaya.
 - Pilih **warna** (hitam putih, full warna, atau campuran), **ukuran kertas** (A4/F4/A3), dan **jilid** (staples, lakban, spiral).
 - Rincian biaya **cetak, jilid, ongkir, dan cas tunggu** ditampilkan terpisah lalu dijumlahkan dengan jelas.
-- File tidak perlu dikirim lewat chat WA — kamu mendapat **link aman sekali pakai** yang bisa langsung dibuka pihak fotokopian.
+- Dalam mode demo, tautan berkas hanya contoh dan tidak dapat diunduh; berkas tidak diunggah.
 
 | Upload PDF | Pengaturan Cetak | Ringkasan Biaya |
 |---|---|---|
@@ -159,7 +159,7 @@ Dirancang agar enak dipakai langsung dari layar HP dengan satu tangan, lengkap d
 ### Cetak & Antar Dokumen
 1. Buka menu **Cetak & Antar**, lalu unggah file **PDF** kamu.
 2. Pilih pengaturan warna, jenis kertas, dan jilid.
-3. Tentukan lokasi pengantaran, cek total biayanya, lalu klik **"Order via WhatsApp"** — link file otomatis ikut terkirim.
+3. Tentukan lokasi pengantaran, cek total biayanya, lalu klik **"Order via WhatsApp"** — tautan contoh ikut disiapkan dalam pesan.
 
 ---
 
@@ -200,7 +200,7 @@ Bukan. PilihJek menghubungkan kamu dengan jasa ojek dan antar lokal yang sudah a
 PilihJek menghitung berdasarkan daftar harga tiap jasa, dan **rincian biayanya ikut dikirim ke WhatsApp admin** agar transparan sejak awal. Meski begitu, tarif tetap mengikuti kebijakan masing-masing jasa jika sewaktu-waktu ada pembaruan. Jika terjadi selisih yang tidak wajar, kamu bisa melaporkannya dan memberi ulasan untuk membantu mahasiswa lain.
 
 **Apakah saya harus membuat akun? Bagaimana dengan keamanan data saya?**
-Tidak perlu login atau daftar akun. Riwayat pesanan dan lokasi tersimpan hanya disimpan **di perangkatmu sendiri**. Untuk layanan cetak dokumen, file tidak dikirim lewat chat WhatsApp, melainkan melalui link aman sekali pakai.
+Tidak perlu login atau daftar akun. Riwayat pesanan dan lokasi tersimpan hanya disimpan **di perangkatmu sendiri**. Untuk layanan cetak dokumen, file tidak dikirim lewat chat WhatsApp, dan tautan yang ditampilkan hanya contoh yang tidak dapat diunduh.
 
 **Kenapa cetak dokumen harus dalam format PDF?**
 Supaya tata letak, font, dan margin dokumenmu tidak berantakan saat dibuka di komputer fotokopian (masalah yang sering terjadi pada file Word atau PowerPoint).
@@ -212,6 +212,15 @@ Saat ini zona yang didukung mencakup area kampus dan sekitarnya (seperti Pasar P
 Kamu bisa melaporkannya langsung dari halaman **Pesanan** lewat tombol **"Admin Ghosted Me"** atau **"Driver Never Arrived"**. Laporanmu akan membantu menurunkan skor keandalan jasa tersebut dan PilihJek akan langsung menyarankan jasa alternatif.
 
 ---
+
+## Deploy ke Vercel
+
+1. Push repositori beserta perubahan aplikasi ke penyedia Git yang terhubung ke Vercel.
+2. Impor repositori sebagai proyek baru di Vercel dan atur **Root Directory** ke `app`.
+3. Gunakan preset **Vite**, perintah build `npm run build`, dan output directory `dist`. Pilih Node.js 22 atau lebih baru di pengaturan proyek.
+4. Deploy, lalu buka langsung dan muat ulang halaman seperti `/provider/kuy-jek` untuk memeriksa routing. Konfigurasi `app/vercel.json` mengarahkan rute aplikasi ke `index.html`.
+
+Tidak ada variabel lingkungan yang dibutuhkan untuk build saat ini. Aplikasi masih menggunakan data simulasi; tautan berkas cetak hanyalah contoh dan riwayat pesanan disimpan di perangkat pengguna.
 
 ## Catatan Versi Uji Coba
 

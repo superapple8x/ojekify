@@ -3,11 +3,11 @@ import type { DragEvent } from 'react'
 import type { PrintUpload } from '../types'
 import { formatSize } from '../../../lib/format'
 import { cn } from '../../../lib/cn'
-import { Skeleton } from '../../../components'
 
 export interface UploadStepProps {
   file: PrintUpload | null
   onSelect: (file: PrintUpload) => void
+  onPageCount: (count: number | null) => void
   onRemove: () => void
 }
 
@@ -17,7 +17,7 @@ function isPdf(file: File): boolean {
   return byType || byExt
 }
 
-export function UploadStep({ file, onSelect, onRemove }: UploadStepProps) {
+export function UploadStep({ file, onSelect, onPageCount, onRemove }: UploadStepProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [warning, setWarning] = useState<string | null>(null)
@@ -78,7 +78,7 @@ export function UploadStep({ file, onSelect, onRemove }: UploadStepProps) {
           {dragging ? 'Lepaskan file di sini…' : 'Tarik & letakkan file, atau ketuk untuk memilih'}
         </span>
         <span className="text-xs text-neutral-500 dark:text-neutral-400">
-          Hanya .pdf yang diterima — hasil cetak dijamin rapi.
+          Hanya .pdf yang diterima. Periksa jumlah halaman sebelum melanjutkan.
         </span>
       </button>
 
@@ -92,7 +92,7 @@ export function UploadStep({ file, onSelect, onRemove }: UploadStepProps) {
       )}
 
       {file && (
-        <div className="flex items-center gap-3 rounded-xl border-2 border-neutral-200 bg-white p-3.5 dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-neutral-200 bg-white p-3.5 dark:border-neutral-800 dark:bg-neutral-900">
           <span aria-hidden className="text-2xl">
             🖨️
           </span>
@@ -102,17 +102,15 @@ export function UploadStep({ file, onSelect, onRemove }: UploadStepProps) {
             </p>
             <p className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
               <span className="shrink-0">{formatSize(file.sizeBytes)}</span>
-              {file.pageCount === null ? (
-                <span className="flex items-center gap-1.5">
-                  <Skeleton className="h-3 w-16" />
-                  Menghitung halaman…
-                </span>
-              ) : (
-                <span className="rounded-full bg-brand-100 px-2 py-0.5 font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
-                  📄 Terdeteksi {file.pageCount} halaman
-                </span>
-              )}
+
             </p>
+          </div>
+          <div className="w-36 shrink-0">
+            <label htmlFor="pdf-pages" className="block text-xs font-semibold">Jumlah halaman PDF</label>
+            <input id="pdf-pages" type="number" min="1" max="500" step="1" value={file.pageCount ?? ''}
+              onChange={(event) => { const n = event.currentTarget.valueAsNumber; onPageCount(Number.isInteger(n) && n >= 1 && n <= 500 ? n : null) }}
+              className="mt-1 h-11 w-full rounded-lg border border-neutral-300 px-2 dark:border-neutral-700 dark:bg-neutral-900" />
+            <span className="text-xs">Periksa PDF (1–500).</span>
           </div>
           <button
             type="button"

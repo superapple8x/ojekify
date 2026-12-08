@@ -1,0 +1,67 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\geometry{margin=2.4cm}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal}
+\renewcommand{\contentsname}{Daftar Isi}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\newcommand{\pair}[4]{\subsection{#1}\textbf{Sebelum revisi}\\\includegraphics[width=\linewidth,height=6.2cm,keepaspectratio]{#2}\\\textbf{Sesudah revisi}\\\includegraphics[width=\linewidth,height=6.2cm,keepaspectratio]{#3}\\{\small #4}\clearpage}
+\begin{document}
+\begin{titlepage}
+\centering\vspace*{3cm}
+{\Large DOKUMENTASI REVISI AUDIT UI/UX\par}\vspace{0.7cm}
+{\Huge\bfseries PilihJek\par}\vspace{1cm}
+{\large Perbandingan sebelum dan sesudah perbaikan\par}\vspace{1.5cm}
+{\large Derry Arya Saputra\par}
+{\large NIM: 0901128238036\par}\vfill
+8 Desember 2026\par
+\end{titlepage}
+\pagenumbering{roman}
+\tableofcontents\clearpage
+\pagenumbering{arabic}
+\section{Latar belakang dan cakupan}
+Dokumen ini mencatat perubahan aplikasi PilihJek berdasarkan \textit{Laporan Audit UI \& UX PilihJek} oleh Muhammad Ikhsan Revaldi. Audit mengidentifikasi 14 temuan pada aplikasi simulasi. Revisi dilakukan pada kode aplikasi lokal; data, harga dan status tetap merupakan contoh. Dokumentasi ini tidak menyatakan bahwa seluruh aplikasi telah memenuhi WCAG atau diuji dengan pengguna.
+
+Gambar sebelum berasal dari tangkapan layar yang sudah tersedia di repositori sebelum revisi; gambar sesudah diambil dari aplikasi lokal setelah perubahan. Gambar beranda sebelum dipotong pada bagian atas; ukuran viewport dan keadaan data dapat berbeda, sehingga gambar menunjukkan perubahan antarmuka, bukan pengukuran visual yang identik.
+\section{Perbandingan tampilan}
+\pair{Beranda}{audit-assets/sebelum-beranda.png}{audit-assets/sesudah-beranda.jpg}{Sesudah: pita mode demo menjelaskan status simulasi; tombol utama memakai warna hijau yang lebih gelap dan deskripsi kartu tidak lagi dipotong.}
+\pair{Cetak dan antar}{screenshots/11-print-upload.png}{audit-assets/sesudah-cetak.jpg}{Sesudah: instruksi meminta pengguna memeriksa dan memasukkan jumlah halaman sendiri. Tautan berkas diberi keterangan sebagai contoh. Kolom jumlah halaman muncul setelah memilih PDF.}
+\subsection{Halaman tidak ditemukan setelah revisi}
+\includegraphics[width=\linewidth,height=7cm,keepaspectratio]{audit-assets/sesudah-404.jpg}\\
+Sebelumnya audit mencatat pesan ``fitur sedang dibangun'' tanpa jalan keluar. Kini pesan menjelaskan bahwa halaman tidak ditemukan dan menyediakan tautan kembali ke Beranda.
+\clearpage
+\section{Rincian tindak lanjut temuan}
+\begin{longtable}{@{}p{0.07\linewidth}p{0.30\linewidth}p{0.55\linewidth}@{}}
+\toprule No. & Temuan & Perubahan dan batasannya \\\midrule\endhead
+1 & Fokus dialog & Fokus masuk ke dialog, Tab berputar di dalamnya, Escape menutup dialog teratas dan fokus kembali ke pemicu. Pengujian browser dilakukan untuk dialog bertumpuk dan Escape. \\
+2 & Kontras & Tombol utama, chip terpilih, badge dan indikator langkah memakai hijau lebih gelap. Audit kontras menyeluruh untuk semua kombinasi warna dan mode masih diperlukan. \\
+3 & Target sentuh & Tombol umum, chip, navigasi, pengalih tema dan tombol tutup dialog diperbesar. Masih diperlukan pengukuran seluruh kontrol pada perangkat seluler. \\
+4 & Jumlah halaman & Perkiraan berdasarkan ukuran berkas tidak lagi digunakan pada alur cetak. Pengguna wajib memasukkan 1--500 halaman sesuai PDF sebelum melanjutkan; aplikasi tidak membaca halaman secara otomatis. \\
+5 & Pesan pembatalan & Notifikasi menyatakan bahwa pembatalan adalah simulasi dan tidak mengirim pesan WhatsApp. \\
+6 & Urutan ulasan & Data ulasan individual tidak memiliki skor numerik. Label pengurutan diubah menjadi harga sesuai/tidak sesuai aplikasi, sesuai kriteria pengurutan yang tersedia. \\
+7 & Foto ulasan & Foto yang gagal dimuat memiliki pengganti bertuliskan foto contoh tidak tersedia; foto diberi keterangan contoh. \\
+8 & Transparansi simulasi & Pita mode demo ditambahkan di seluruh halaman; tautan berkas cetak dijelaskan sebagai contoh yang tidak dapat diunduh. \\
+9 & Halaman 404 & Pesan diperjelas dan tautan kembali ke Beranda ditambahkan. \\
+10 & Label formulir & Label nama driver dan ulasan tertulis ditambahkan; alasan ketidaksesuaian harga diberi nama aksesibel. \\
+11 & Kartu hasil & Kartu tidak lagi menjadi tombol yang membungkus aksi lain. Rincian, profil, dan pesan memiliki tombol terpisah. \\
+12 & Struktur judul & Judul langkah menjadi subjudul dan tautan lewati ke konten ditambahkan. \\
+13 & Konsistensi data & Jumlah contoh Kuy Jek disamakan menjadi 842; jumlah ulasan yang ditampilkan dibedakan dari total penilaian simulasi; label Wall of Fame tidak lagi menyatakan minggu berjalan. \\
+14 & Tata letak & Kartu terakhir melebar pada grid dua kolom dan deskripsi beranda tidak dipotong. Pemeriksaan lintas ukuran layar lebih luas masih diperlukan. \\
+\bottomrule
+\end{longtable}
+\section{Verifikasi dan keterbatasan}
+\begin{itemize}
+\item \texttt{npm run build} mengompilasi TypeScript dan membangun aplikasi produksi; \texttt{npm run lint} berjalan dengan satu peringatan Fast Refresh yang sudah ada pada modul filter ulasan.
+\item Browser lokal memperlihatkan pita demo, halaman cetak dengan satu judul utama dan halaman 404. Pada pesanan contoh, Escape menutup konfirmasi saja dan mengembalikan fokus ke tombol pembatalan di dialog detail.
+\item Belum dilakukan audit kontras otomatis menyeluruh, pengukuran setiap target pada 375--390 px, pengujian pembaca layar, atau uji pengguna. Pemeriksaan Tab menyeluruh dan alur cetak dengan berbagai berkas juga perlu dilanjutkan.
+\item Tautan cetak, harga, ulasan, dan status tetap simulasi. Jumlah halaman ditentukan pengguna sehingga estimasi bergantung pada kebenaran masukan.
+\end{itemize}
+\end{document}

@@ -51,7 +51,7 @@ export const PROVIDERS: Provider[] = [
     phone: '628123450001',
     tier: 'legend',
     rating: 4.8,
-    reviews: 843,
+    reviews: 842,
     responseTimeMinutes: 15,
     noHiddenFees: true,
     openHours: '05:00 – 23:00',

@@ -31,8 +31,8 @@ const CONTEXT_OPTIONS: { id: ContextFilter; label: string; emoji: string }[] = [
 
 const SORT_OPTIONS: { id: SortOption; label: string }[] = [
   { id: 'newest', label: 'Terbaru' },
-  { id: 'highest', label: 'Rating Tertinggi' },
-  { id: 'lowest', label: 'Rating Terendah' },
+  { id: 'highest', label: 'Harga Sesuai Aplikasi' },
+  { id: 'lowest', label: 'Harga Tidak Sesuai' },
 ]
 
 export function ReviewFilters({ filters, onFiltersChange }: ReviewFiltersProps) {

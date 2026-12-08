@@ -109,7 +109,7 @@ export function WallOfFame() {
             <span aria-hidden>🏆</span> Wall of Fame
           </h2>
           <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-            Top 3 minggu ini — dihitung dari ulasan mahasiswa.
+            Contoh tiga penyedia berdasarkan data simulasi.
           </p>
         </div>
         {week && (

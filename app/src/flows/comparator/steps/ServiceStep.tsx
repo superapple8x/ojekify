@@ -54,7 +54,7 @@ export function ServiceStep({ selected, onSelect }: ServiceStepProps) {
                 aria-checked={isSelected}
                 onClick={() => onSelect(service.id)}
                 className={cn(
-                  'flex flex-col items-start gap-1.5 rounded-card p-4 text-left transition-all duration-200',
+                  'last:sm:col-span-2 last:lg:col-span-1 flex flex-col items-start gap-1.5 rounded-card p-4 text-left transition-all duration-200',
                   'border-2 bg-white shadow-card dark:bg-neutral-900',
                   isSelected
                     ? 'border-brand-500 ring-2 ring-brand-500/25'

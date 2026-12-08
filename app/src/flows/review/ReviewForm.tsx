@@ -380,7 +380,9 @@ export function ReviewForm({
         <section aria-label="Driver Info" className="space-y-2">
           <p className="text-sm font-bold">🏍️ Info Driver</p>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">Siapa driver-nya? (opsional tapi membantu)</p>
+          <label htmlFor="review-driver" className="block text-xs font-semibold">Nama driver (opsional)</label>
           <input
+            id="review-driver"
             type="text"
             placeholder="Mas Budi"
             value={driverName}
@@ -429,6 +431,7 @@ export function ReviewForm({
           </div>
           {!priceMatch && (
             <input
+              aria-label="Alasan harga tidak sesuai (opsional)"
               type="text"
               placeholder="Contoh: Driver minta uang hujan padahal cerah"
               value={priceNote}
@@ -493,7 +496,9 @@ export function ReviewForm({
         <section aria-label="Text Review" className="space-y-2">
           <p className="text-sm font-bold">💬 Tulis Ulasan</p>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">Ceritakan pengalamanmu (opsional)</p>
+          <label htmlFor="review-text" className="block text-xs font-semibold">Ulasan tertulis (opsional)</label>
           <textarea
+            id="review-text"
             rows={3}
             placeholder="Mas Budi ramah banget, tapi admin lambat merespon…"
             value={textReview}

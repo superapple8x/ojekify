@@ -50,6 +50,7 @@ export interface ReviewCardProps {
 
 export function ReviewCard({ review, providerTags }: ReviewCardProps) {
   const [showAllPhotos, setShowAllPhotos] = useState(false)
+  const [failedPhotos, setFailedPhotos] = useState<string[]>([])
 
   const service = SERVICE_META[review.serviceType] ?? SERVICE_META.ride
   const night = isNight(review.orderTime)
@@ -105,15 +106,13 @@ export function ReviewCard({ review, providerTags }: ReviewCardProps) {
       {/* 3. Photo Evidence */}
       {photos.length > 0 && (
         <div className="space-y-2">
+          <p className="text-xs text-neutral-600 dark:text-neutral-300">Foto contoh</p>
           <div className="flex gap-2 overflow-x-auto">
             {visiblePhotos.map((src, i) => (
-              <img
-                key={i}
-                src={src}
-                alt={`Bukti foto ${i + 1}`}
-                className="h-24 w-24 shrink-0 rounded-lg object-cover ring-1 ring-black/5 dark:ring-white/10"
-                loading="lazy"
-              />
+              failedPhotos.includes(src) ? (
+                <div key={i} role="img" aria-label="Foto contoh tidak tersedia" className="grid h-24 w-24 shrink-0 place-items-center rounded-lg bg-neutral-100 p-2 text-center text-xs text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">Foto contoh tidak tersedia</div>
+              ) : <img key={i} src={src} alt={`Foto contoh ${i + 1}`} onError={() => setFailedPhotos((items) => [...items, src])}
+                className="h-24 w-24 shrink-0 rounded-lg object-cover ring-1 ring-black/5 dark:ring-white/10" loading="lazy" />
             ))}
           </div>
           {photos.length > 3 && (

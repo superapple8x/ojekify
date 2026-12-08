@@ -5,7 +5,6 @@ import { ShopStep } from '../flows/print/steps/ShopStep'
 import { SummaryStep } from '../flows/print/steps/SummaryStep'
 import { EMPTY_PRINT_DRAFT, PRINT_STEP_LABELS } from '../flows/print/types'
 import type { PrintDraft, PrintStepIndex, PrintUpload } from '../flows/print/types'
-import { api } from '../api'
 
 export default function Print() {
   const [step, setStep] = useState<PrintStepIndex>(0)
@@ -17,11 +16,7 @@ export default function Print() {
 
   function handleSelect(upload: PrintUpload) {
     setDraft((current) => ({ ...current, file: upload }))
-    api.countPdfPages({ name: upload.name, sizeBytes: upload.sizeBytes }).then((count) => {
-      setDraft((current) =>
-        current.file === upload ? { ...current, file: { ...upload, pageCount: count } } : current,
-      )
-    })
+
   }
 
   function handleShopChange(patch: Partial<PrintDraft>) {
@@ -42,14 +37,14 @@ export default function Print() {
   const continueHint = !file
     ? 'Unggah file PDF dulu.'
     : counting
-      ? 'Tunggu hitungan halaman…'
+      ? 'Masukkan jumlah halaman sesuai PDF sebelum melanjutkan.'
       : undefined
 
   const stepTitles = ['Unggah file 📄', 'Pengaturan cetak 🖨️', 'Ringkasan & order 💸']
   const stepSubtitles = [
-    'File kamu tidak dikirim ke mana-mana — hanya dihitung halamannya lalu dibuatkan tautan aman untuk admin fotokopian.',
+    'Masukkan jumlah halaman sesuai PDF. Tautan berkas dalam demo ini hanya contoh dan tidak dapat diunduh.',
     'Persis seperti ditanyakan di fotokopian: warna, kertas, dan jilid.',
-    'Biaya cetak dan ongkir dihitung terpisah — totalnya sudah pasti, tinggal kirim pesan WhatsApp.',
+    'Biaya cetak dan ongkir adalah estimasi simulasi berdasarkan jumlah halaman yang kamu masukkan.',
   ]
 
   return (
@@ -83,7 +78,7 @@ export default function Print() {
         continueLabel={step === 1 ? 'Lihat ringkasan' : 'Lanjut'}
       >
         {step === 0 ? (
-          <UploadStep file={file} onSelect={handleSelect} onRemove={() => setDraft({ ...draft, file: null })} />
+          <UploadStep file={file} onSelect={handleSelect} onPageCount={(count) => setDraft((current) => ({ ...current, file: current.file ? { ...current.file, pageCount: count } : null }))} onRemove={() => setDraft({ ...draft, file: null })} />
         ) : step === 1 ? (
           <ShopStep
             pageCount={pageCount}

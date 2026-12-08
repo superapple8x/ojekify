@@ -57,7 +57,7 @@ export function OrderDetailSheet({ order, onClose, onOrderChanged }: OrderDetail
           body:
             updated.status === 'selesai'
               ? `Jangan lupa nilai ${updated.providerName} ⭐`
-              : `${updated.providerName} diberi tahu lewat WhatsApp.`,
+              : 'Simulasi pembatalan tersimpan. Tidak ada pesan WhatsApp yang dikirim.',
         })
         setConfirmAction(null)
       }

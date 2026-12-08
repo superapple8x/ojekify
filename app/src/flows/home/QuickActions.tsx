@@ -68,13 +68,13 @@ export function QuickActions() {
               <Link
                 key={service.id}
                 to={service.id === 'print' ? '/cetak' : `/bandingkan?service=${service.id}`}
-                className="group flex flex-col items-start gap-1.5 rounded-card border-2 border-transparent bg-white p-4 text-left shadow-card ring-1 ring-black/5 transition-all duration-200 outline-none hover:-translate-y-0.5 hover:border-brand-300 focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:bg-neutral-900 dark:ring-white/10 dark:hover:border-brand-500/50"
+                className="group last:col-span-2 sm:last:col-span-1 flex flex-col items-start gap-1.5 rounded-card border-2 border-transparent bg-white p-4 text-left shadow-card ring-1 ring-black/5 transition-all duration-200 outline-none hover:-translate-y-0.5 hover:border-brand-300 focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:bg-neutral-900 dark:ring-white/10 dark:hover:border-brand-500/50"
               >
                 <span aria-hidden className="text-2xl transition-transform duration-200 group-hover:scale-110">
                   {service.emoji}
                 </span>
                 <span className="font-bold text-neutral-900 dark:text-neutral-100">{service.label}</span>
-                <span className="line-clamp-2 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+                <span className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
                   {service.description}
                 </span>
               </Link>

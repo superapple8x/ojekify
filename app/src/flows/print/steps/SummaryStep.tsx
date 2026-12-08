@@ -241,7 +241,7 @@ export function SummaryStep({
       {fileLink && deliverTo && (
         <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/5">
           <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-            <span aria-hidden>🔗</span> Link aman untuk fotokopian (mock)
+            <span aria-hidden>🔗</span> Tautan contoh (tidak dapat diunduh)
           </div>
           <p className="mt-2 select-all rounded-lg bg-white px-3 py-2 text-[13px] font-mono font-semibold text-emerald-800 break-all dark:bg-neutral-900 dark:text-emerald-300">
             {fileLink}
@@ -296,7 +296,7 @@ export function SummaryStep({
                 ? 'Pilih lokasi tujuan biar estimasi ongkir & pesan lengkap.'
                 : deliverToZoneUnknown
                   ? 'Zona tujuan tak dikenal — pilih ulang lokasi antar ya.'
-                  : 'Buat link aman dulu — tunggu sebentar…'}
+                  : 'Menyiapkan tautan contoh…'}
           </p>
         )}
         {placedOrderId && (

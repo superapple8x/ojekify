@@ -1,13 +1,13 @@
 import type { IndividualReview, LeaderboardEntry, ProviderReview, VibeTagCount } from './types'
 
-export const LEADERBOARD_WEEK = 'Minggu ke-2 • Agustus 2026'
+export const LEADERBOARD_WEEK = 'Contoh data simulasi'
 
 export const LEADERBOARD: LeaderboardEntry[] = [
   {
     rank: 1,
     providerId: 'kuy-jek',
     title: 'Best Overall',
-    subtitle: 'Rating tertinggi minggu ini',
+    subtitle: 'Contoh rating tertinggi',
     emoji: '🏆',
   },
   {

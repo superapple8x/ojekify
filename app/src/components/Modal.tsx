@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '../lib/cn'
 
@@ -21,6 +21,9 @@ const sizeClasses: Record<ModalSize, string> = {
   lg: 'sm:max-w-lg',
 }
 
+const modalStack: HTMLElement[] = []
+let originalOverflow = ''
+
 export function Modal({
   open,
   onClose,
@@ -31,19 +34,49 @@ export function Modal({
   closeOnBackdrop = true,
   className,
 }: ModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+
   useEffect(() => {
-    if (!open) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+    const dialog = dialogRef.current
+    if (!open || !dialog) return
+    const previousFocus = document.activeElement as HTMLElement | null
+    if (modalStack.length === 0) {
+      originalOverflow = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
     }
-    window.addEventListener('keydown', onKey)
+    modalStack.push(dialog)
+    const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>(
+      'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+    )).filter((element) => element.getClientRects().length > 0)
+    ;(focusable()[0] ?? dialog).focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (modalStack[modalStack.length - 1] !== dialog) return
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        closeRef.current()
+      } else if (event.key === 'Tab') {
+        const items = focusable()
+        if (!items.length) { event.preventDefault(); dialog.focus(); return }
+        const first = items[0], last = items[items.length - 1]
+        if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+          event.preventDefault(); last.focus()
+        } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+          event.preventDefault(); first.focus()
+        }
+      }
+    }
+    document.addEventListener('keydown', onKey, true)
     return () => {
-      document.body.style.overflow = previous
-      window.removeEventListener('keydown', onKey)
+      document.removeEventListener('keydown', onKey, true)
+      const index = modalStack.indexOf(dialog)
+      if (index !== -1) modalStack.splice(index, 1)
+      if (!modalStack.length) document.body.style.overflow = originalOverflow
+      if (previousFocus?.isConnected) previousFocus.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 
@@ -55,6 +88,8 @@ export function Modal({
         aria-hidden
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={typeof title === 'string' ? title : undefined}
@@ -71,7 +106,7 @@ export function Modal({
               type="button"
               onClick={onClose}
               aria-label="Tutup"
-              className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-neutral-100 text-neutral-500 transition-colors hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
+              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-neutral-100 text-neutral-500 transition-colors hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
             >
               <svg viewBox="0 0 20 20" fill="currentColor" className="size-4" aria-hidden>
                 <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />

@@ -31,7 +31,7 @@ export function Stepper({ steps, current, onStepClick, className }: StepperProps
           <span
             className={cn(
               'grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors',
-              state === 'done' && 'bg-brand-500 text-white',
+              state === 'done' && 'bg-brand-700 text-white',
               state === 'current' &&
                 'bg-brand-50 text-brand-600 ring-2 ring-brand-500 dark:bg-brand-500/15 dark:text-brand-300',
               state === 'upcoming' && 'bg-neutral-100 text-neutral-400 dark:bg-neutral-800 dark:text-neutral-600',

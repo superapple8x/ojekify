@@ -44,7 +44,7 @@ export function StepShell<TStep extends number = ComparatorStepIndex>({
         className="mb-8"
       />
 
-      <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">{title}</h1>
+      <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">{title}</h2>
       {subtitle && (
         <p className="mt-1 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
           {subtitle}

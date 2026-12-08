@@ -13,8 +13,8 @@ export interface ChipProps {
 }
 
 const sizeClasses = {
-  sm: 'h-8 gap-1 px-2.5 text-xs',
-  md: 'h-9 gap-1.5 px-3.5 text-[13px]',
+  sm: 'min-h-11 gap-1 px-2.5 text-xs',
+  md: 'min-h-11 gap-1.5 px-3.5 text-[13px]',
 } as const
 
 export function Chip({
@@ -31,7 +31,7 @@ export function Chip({
     'inline-flex items-center rounded-full border font-semibold whitespace-nowrap transition-all duration-200',
     sizeClasses[size],
     selected
-      ? 'border-brand-500 bg-brand-500 text-white shadow-sm shadow-brand-500/25'
+      ? 'border-brand-700 bg-brand-700 text-white shadow-sm shadow-brand-500/25'
       : 'border-neutral-200 bg-white text-neutral-700 hover:border-brand-300 hover:text-brand-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-brand-500/50 dark:hover:text-brand-300',
     onClick && !disabled && 'cursor-pointer active:scale-95',
     disabled && 'pointer-events-none opacity-50',

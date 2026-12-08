@@ -5,8 +5,8 @@ export type BadgeTone = 'gray' | 'brand' | 'success' | 'warning' | 'danger'
 
 const toneClasses: Record<BadgeTone, string> = {
   gray: 'bg-neutral-200/80 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
-  brand: 'bg-brand-500 text-white',
-  success: 'bg-emerald-500 text-white',
+  brand: 'bg-brand-700 text-white',
+  success: 'bg-emerald-700 text-white',
   warning: 'bg-amber-400 text-amber-950',
   danger: 'bg-red-500 text-white',
 }

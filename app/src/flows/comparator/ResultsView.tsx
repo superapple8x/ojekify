@@ -160,7 +160,7 @@ export function ResultsView({ draft, hour, onEditRequest }: ResultsViewProps) {
         <EmptyState
           icon="🛡️"
           title="Tidak ada provider cocok"
-          description="Semua provider yang sesuai filter sudah disaring. Coba matikan filter No Hidden Fees."
+          description="Semua provider yang sesuai filter sudah disaring. Coba matikan filter tanpa biaya tersembunyi."
           action={
             <Button variant="outline" size="sm" onClick={() => setNoHiddenOnly(false)}>
               Tampilkan semua
@@ -174,19 +174,8 @@ export function ResultsView({ draft, hour, onEditRequest }: ResultsViewProps) {
             return (
               <li key={row.provider.id}>
                 <Card
-                  interactive
                   padding="sm"
-                  onClick={() => setReceiptRow(row)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault()
-                      setReceiptRow(row)
-                    }
-                  }}
                   className="w-full text-left"
-                  aria-label={`Lihat rincian biaya ${row.provider.name}`}
                 >
                   <div className="flex items-center gap-3.5">
                     {showRank && (
@@ -241,7 +230,7 @@ export function ResultsView({ draft, hour, onEditRequest }: ResultsViewProps) {
                             }
                           }}
                           aria-label={`Lihat profil ${row.provider.name}`}
-                          className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-600 transition-all duration-150 hover:border-brand-400 hover:text-brand-700 active:scale-[0.97] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-brand-500/60 dark:hover:text-brand-300"
+                          className="inline-flex items-center min-h-11 gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-600 transition-all duration-150 hover:border-brand-400 hover:text-brand-700 active:scale-[0.97] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-brand-500/60 dark:hover:text-brand-300"
                         >
                           👤 Profil
                         </button>
@@ -259,14 +248,12 @@ export function ResultsView({ draft, hour, onEditRequest }: ResultsViewProps) {
                             }
                           }}
                           aria-label={`Preview pesan WhatsApp untuk ${row.provider.name}`}
-                          className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white shadow-md shadow-emerald-500/25 transition-all duration-150 hover:bg-emerald-400 active:scale-[0.97] dark:hover:bg-emerald-400"
+                          className="inline-flex items-center gap-1 rounded-full min-h-11 bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white shadow-md shadow-emerald-500/25 transition-all duration-150 hover:bg-emerald-800 active:scale-[0.97] dark:hover:bg-emerald-800"
                         >
                           💬 Pesan via WA
                         </button>
                       </div>
-                      <p className="mt-1.5 text-[11px] font-semibold text-brand-600 dark:text-brand-400">
-                        Lihat rincian →
-                      </p>
+                      <button type="button" onClick={() => setReceiptRow(row)} className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">Lihat rincian →</button>
                     </div>
                   </div>
                 </Card>

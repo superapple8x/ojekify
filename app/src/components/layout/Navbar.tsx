@@ -38,7 +38,7 @@ export function Navbar() {
               end={item.to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
+                  'inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
                   isActive
                     ? 'bg-brand-500/10 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300'
                     : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white',
@@ -54,7 +54,7 @@ export function Navbar() {
           <Link
             to="/profil"
             aria-label="Profil kamu"
-            className="grid size-10 place-items-center rounded-full text-lg transition-transform duration-150 hover:scale-105 active:scale-95"
+            className="grid size-11 place-items-center rounded-full text-lg transition-transform duration-150 hover:scale-105 active:scale-95"
           >
             <span aria-hidden>👤</span>
           </Link>
@@ -63,15 +63,15 @@ export function Navbar() {
             size="sm"
             onClick={toggle}
             aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
-            className="h-10 w-10 rounded-full p-0"
+            className="h-11 w-11 rounded-full p-0"
           >
             {isDark ? (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5" aria-hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-6" aria-hidden>
                 <circle cx="12" cy="12" r="4" />
                 <path strokeLinecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
               </svg>
             ) : (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5" aria-hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-6" aria-hidden>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
               </svg>
             )}
@@ -80,12 +80,12 @@ export function Navbar() {
           <Button
             variant="ghost"
             size="sm"
-            className="h-10 w-10 rounded-full p-0 lg:hidden"
+            className="h-11 w-11 rounded-full p-0 lg:hidden"
             onClick={() => setMenuOpen((v) => !v)}
             aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
             aria-expanded={menuOpen}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-5" aria-hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-6" aria-hidden>
               {menuOpen ? (
                 <path d="M6 6l12 12M18 6L6 18" />
               ) : (

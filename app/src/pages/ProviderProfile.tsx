@@ -262,7 +262,7 @@ export default function ProviderProfile() {
     <div className="animate-fade-in mx-auto max-w-5xl space-y-5">
       <Link
         to="/bandingkan"
-        className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-500 transition-colors hover:text-brand-600 dark:text-neutral-400 dark:hover:text-brand-400"
+        className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-neutral-500 transition-colors hover:text-brand-600 dark:text-neutral-400 dark:hover:text-brand-400"
       >
         <ChevronLeft className="size-3.5 shrink-0" aria-hidden /> Kembali ke hasil banding
       </Link>
@@ -368,8 +368,8 @@ export default function ProviderProfile() {
           {review && (
             <Card padding="lg" className={SLIDE_UP}>
               <h2 className="flex items-center gap-2 text-sm font-extrabold">
-              <Compass className="size-4" aria-hidden /> Rating per pilar
-            </h2>
+                <Compass className="size-4" aria-hidden /> Rating per pilar
+              </h2>
               <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                 Tiga ukuran yang paling menentukan di kehidupan kampus — nilai dari ulasan mahasiswa.
               </p>
@@ -443,7 +443,7 @@ export default function ProviderProfile() {
               <MessagesSquare className="size-4" aria-hidden /> Ulasan Mahasiswa
             </h2>
             <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              {individualReviews.length} ulasan dari mahasiswa yang pernah pakai {provider.name}.
+              {individualReviews.length} ulasan contoh ditampilkan dari {totalRatings.toLocaleString('id-ID')} penilaian simulasi.
             </p>
 
             {individualReviews.length > 0 && (
