@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import type { RepeatRequest } from '../api/types'
 import { draftKey as key, readPreferences } from '../lib/preferences'
 import { Bike, CloudRain, CreditCard, MapPin, Package, Printer, ShoppingBag, Utensils } from 'lucide-react'
-import { SERVICES, ZONES_BY_ID, type ServiceId } from '../api'
+import { api, SERVICES, ZONES_BY_ID, type ServiceId } from '../api'
 import { normalizeExtras } from '../api/priceEngine'
 import { Card, Chip } from '../components'
 import { distanceMeters } from '../lib/geo'
@@ -79,6 +79,12 @@ export default function Comparator({ home = false }: { home?: boolean }) {
   const requested = params.get('service')
   const location = useLocation()
   const navigate = useNavigate()
+  const [services, setServices] = useState(SERVICES)
+  useEffect(() => {
+    let active = true
+    void api.getServices().then(rows => { if (active) setServices(rows) })
+    return () => { active = false }
+  }, [])
   const [prefs] = useState(readPreferences)
   const [draft, setDraft] = useState<ComparatorDraft>(() =>
     location.state?.calculator
@@ -164,7 +170,7 @@ export default function Comparator({ home = false }: { home?: boolean }) {
         <div className={ready ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}>
           <Card className="min-w-0 space-y-5" padding="sm">
             <div className="grid grid-cols-5 gap-1" aria-label="Layanan" role="group">
-              {[...SERVICES]
+              {[...services]
                 .sort(
                   (a, b) =>
                     Number(prefs.favoriteServices.includes(b.id)) -

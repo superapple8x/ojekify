@@ -157,3 +157,14 @@ test('first order survives history initialization; only completed orders trigger
     [second.id],
   )
 })
+
+test('service catalog accepts live labels and falls back on invalid or unavailable data', async t => {
+  const { SERVICES } = await vite.ssrLoadModule('/src/api/providers.ts')
+  const live = SERVICES.map(s => ({ ...s, label: s.label + ' live' }))
+  const request = t.mock.method(globalThis, 'fetch', async () => Response.json(live))
+  assert.deepEqual(await api.getServices(), live)
+  request.mock.mockImplementation(async () => Response.json([live[0], ...live.slice(0, -1)]))
+  assert.deepEqual(await api.getServices(), SERVICES)
+  request.mock.mockImplementation(async () => { throw new Error('offline') })
+  assert.deepEqual(await api.getServices(), SERVICES)
+})

@@ -125,8 +125,22 @@ function writeStore<T>(key: string, value: T): void {
 }
 
 export class MockApiClient implements ApiClient {
-  getServices(): Promise<ServiceMeta[]> {
-    return simulateNetwork(SERVICES)
+  async getServices(): Promise<ServiceMeta[]> {
+    try {
+      const response = await fetch('/api/services', { signal: AbortSignal.timeout(8000) })
+      if (response.ok) {
+        const rows = await response.json()
+        // Pricing and navigation require exactly one entry per supported service.
+        if (Array.isArray(rows) && rows.length === SERVICES.length &&
+          SERVICES.every(service => rows.some(row => row?.id === service.id)) &&
+          rows.every(row => [row.label, row.emoji, row.description].every(
+            value => typeof value === 'string' && value.trim().length > 0,
+          ))) return rows
+      }
+    } catch {
+      // Local Vite and offline sessions use the bundled catalog.
+    }
+    return structuredClone(SERVICES)
   }
 
   getZones(): Promise<Zone[]> {
