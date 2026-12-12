@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { ComparisonRow, SelectedPlace, ServiceMeta } from '../../api'
+import type { ComparisonRow, SelectedPlace, ServiceMeta, ServiceExtras } from '../../api'
+import { readPreferences } from '../../lib/preferences'
 import { Modal } from '../../components'
 import { formatIDR } from '../../lib/format'
 import { buildWaMessage } from '../../lib/waMessage'
@@ -14,6 +15,7 @@ interface Props {
   errandLabel?: string
   itemCount?: number
   details: string
+  extras: ServiceExtras
   onClose: () => void
   onShowReceipt: () => void
 }
@@ -27,11 +29,13 @@ export function ProviderSheet({
   errandLabel,
   itemCount,
   details,
+  extras,
   onClose,
   onShowReceipt,
 }: Props) {
-  const [name, setName] = useState('')
-  const [notes, setNotes] = useState('')
+  const [prefs] = useState(readPreferences)
+  const [name, setName] = useState(prefs.name)
+  const [notes, setNotes] = useState(prefs.instructions)
   if (!service) return null
   const { provider, quote } = row
   const serviceLabel = errandLabel ? `${service.label} (${errandLabel})` : service.label
@@ -97,6 +101,10 @@ export function ProviderSheet({
               pickupName: pickupPlace.label,
               dropoffName: dropoffPlace.label,
               total: quote.total,
+              repeat:
+                service.id === 'print'
+                  ? undefined
+                  : { service: service.id, pickup: pickupPlace, dropoff: dropoffPlace, extras },
             }}
           />
         )}

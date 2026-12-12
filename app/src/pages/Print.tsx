@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import type { RepeatRequest } from '../api/types'
+import { readPreferences } from '../lib/preferences'
 import { StepShell } from '../flows/comparator/StepShell'
 import { UploadStep } from '../flows/print/steps/UploadStep'
 import { ShopStep } from '../flows/print/steps/ShopStep'
@@ -8,13 +11,36 @@ import type { PrintDraft, PrintStepIndex, PrintUpload } from '../flows/print/typ
 
 export default function Print() {
   const [step, setStep] = useState<PrintStepIndex>(0)
-  const [draft, setDraft] = useState<PrintDraft>(EMPTY_PRINT_DRAFT)
+  const repeat: RepeatRequest | undefined = useLocation().state?.repeat
+  const [draft, setDraft] = useState<PrintDraft>(() => {
+    const prefs = readPreferences()
+    const base = {
+      ...EMPTY_PRINT_DRAFT,
+      customerName: [prefs.name, prefs.faculty].filter(Boolean).join(' · '),
+      deliverTo: prefs.home,
+    }
+    if (repeat?.service !== 'print') return base
+    return {
+      ...base,
+      deliverTo: repeat.dropoff,
+      paper: repeat.paper,
+      weight: repeat.weight,
+      binding: repeat.binding,
+      colorMode: repeat.colorMode,
+      mixedBwEnd: repeat.mixedBwEnd,
+    }
+  })
 
   const file = draft.file
   const pageCount = file?.pageCount ?? 0
 
   function handleSelect(upload: PrintUpload) {
-    setDraft((current) => ({ ...current, file: upload, colorMode: 'bw', mixedBwEnd: 0 }))
+    setDraft((current) => ({
+      ...current,
+      file: upload,
+      colorMode: current.colorMode === 'mixed' && upload.pageCount === 1 ? 'bw' : current.colorMode,
+      mixedBwEnd: Math.min(upload.pageCount - 1, Math.max(1, current.mixedBwEnd)),
+    }))
   }
 
   function handleShopChange(patch: Partial<PrintDraft>) {
@@ -44,6 +70,11 @@ export default function Print() {
   return (
     <div className="animate-fade-in">
       <header className="mx-auto mb-8 max-w-2xl">
+        {repeat?.service === 'print' && step === 0 && (
+          <p className="mb-3 text-sm font-semibold">
+            Tujuan dan pengaturan cetak dimuat ulang. Unggah PDF baru untuk menghitung ulang biaya.
+          </p>
+        )}
         <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
           Cetak &amp; Antar <span className="text-brand-500">PilihJek</span>
         </h1>

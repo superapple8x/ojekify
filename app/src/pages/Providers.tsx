@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { FavoriteButton } from '../components/FavoriteButton'
+import { useFavorites } from '../hooks/useFavorites'
 import { api, type Provider } from '../api'
 import {
   Button,
@@ -14,12 +16,7 @@ import {
   type TagVariant,
 } from '../components'
 import { formatIDR } from '../lib/format'
-import {
-  filterProviders,
-  minFare,
-  type ProviderSort,
-  type TierFilter,
-} from '../lib/providerSearch'
+import { filterProviders, minFare, type ProviderSort, type TierFilter } from '../lib/providerSearch'
 
 const TIER_FILTERS: { id: TierFilter; label: string; emoji: string }[] = [
   { id: 'all', label: 'Semua', emoji: '🗂️' },
@@ -52,6 +49,8 @@ export default function Providers() {
   const [tier, setTier] = useState<TierFilter>('all')
   const [minRating, setMinRating] = useState<number | null>(null)
   const [noHiddenOnly, setNoHiddenOnly] = useState(false)
+  const favorites = useFavorites()
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [sort, setSort] = useState<ProviderSort>('rating')
 
   const load = () => {
@@ -86,23 +85,24 @@ export default function Providers() {
 
   const visible = useMemo(
     () =>
-      filterProviders(providers, {
+      filterProviders(favoritesOnly ? providers.filter((p) => favorites.includes(p.id)) : providers, {
         query,
         tier,
         minRating: minRating ?? 0,
         noHiddenFeesOnly: noHiddenOnly,
         sort,
       }),
-    [providers, query, tier, minRating, noHiddenOnly, sort],
+    [providers, query, tier, minRating, noHiddenOnly, sort, favoritesOnly, favorites],
   )
 
-  const hasFilters = query !== '' || tier !== 'all' || minRating !== null || noHiddenOnly
+  const hasFilters = query !== '' || tier !== 'all' || minRating !== null || noHiddenOnly || favoritesOnly
 
   const resetFilters = () => {
     setQuery('')
     setTier('all')
     setMinRating(null)
     setNoHiddenOnly(false)
+    setFavoritesOnly(false)
   }
 
   if (loading) {
@@ -156,16 +156,12 @@ export default function Providers() {
           Jelajah <span className="text-brand-500">Provider</span>
         </h1>
         <p className="text-sm text-neutral-500 dark:text-neutral-400">
-          Semua jek, print shop, dan jasa titipan kampus dalam satu direktori — cari dan
-          filter sesukamu.
+          Semua jek, print shop, dan jasa titipan kampus dalam satu direktori — cari dan filter sesukamu.
         </p>
       </header>
 
       <div className="relative">
-        <span
-          className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2"
-          aria-hidden
-        >
+        <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2" aria-hidden>
           🔍
         </span>
         <input
@@ -184,11 +180,7 @@ export default function Providers() {
             Tier
           </span>
           {TIER_FILTERS.map((option) => (
-            <Chip
-              key={option.id}
-              selected={tier === option.id}
-              onClick={() => setTier(option.id)}
-            >
+            <Chip key={option.id} selected={tier === option.id} onClick={() => setTier(option.id)}>
               {option.emoji} {option.label} · {tierCounts[option.id]}
             </Chip>
           ))}
@@ -206,6 +198,9 @@ export default function Providers() {
               {option.label}
             </Chip>
           ))}
+          <Chip selected={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>
+            Favorit ({favorites.length})
+          </Chip>
           <Chip selected={noHiddenOnly} onClick={() => setNoHiddenOnly((value) => !value)}>
             🛡️ Tanpa biaya tersembunyi
           </Chip>
@@ -223,10 +218,7 @@ export default function Providers() {
         ))}
       </div>
 
-      <p
-        className="text-xs font-semibold text-brand-600 tabular-nums dark:text-brand-400"
-        aria-live="polite"
-      >
+      <p className="text-xs font-semibold text-brand-600 tabular-nums dark:text-brand-400" aria-live="polite">
         {visible.length} dari {providers.length} provider
       </p>
 
@@ -248,17 +240,17 @@ export default function Providers() {
           {visible.map((provider) => {
             const price = minFare(provider)
             return (
-              <li key={provider.id}>
-                <Link to={`/provider/${provider.id}`} className="block w-full text-left">
+              <li key={provider.id} className="flex items-center gap-2">
+                <Link to={`/provider/${provider.id}`} className="block min-w-0 flex-1 text-left">
                   <Card interactive padding="sm">
-                    <div className="flex items-center gap-3.5">
+                    <div className="flex flex-wrap items-center gap-3.5">
                       <ProviderAvatar
                         name={provider.name}
                         emoji={provider.emoji}
                         seed={provider.id}
                         size="md"
                       />
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 basis-32">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <h2 className="text-sm font-extrabold">{provider.name}</h2>
                           <TierBadge tier={provider.tier} />
@@ -268,9 +260,7 @@ export default function Providers() {
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-neutral-500 dark:text-neutral-400">
                           <StarRating value={provider.rating} size="sm" />
-                          <span className="font-semibold tabular-nums">
-                            {provider.rating.toFixed(1)}
-                          </span>
+                          <span className="font-semibold tabular-nums">{provider.rating.toFixed(1)}</span>
                           <span>· {provider.reviews.toLocaleString('id-ID')} ulasan</span>
                           <span>· ±{provider.responseTimeMinutes} mnt</span>
                         </div>
@@ -284,7 +274,7 @@ export default function Providers() {
                           </div>
                         )}
                       </div>
-                      <div className="shrink-0 text-right">
+                      <div className="shrink-0 sm:text-right">
                         <p className="text-lg font-extrabold tracking-tight tabular-nums">
                           {price === null ? '—' : formatIDR(price)}
                         </p>
@@ -304,6 +294,7 @@ export default function Providers() {
                     </div>
                   </Card>
                 </Link>
+                <FavoriteButton provider={provider} />
               </li>
             )
           })}

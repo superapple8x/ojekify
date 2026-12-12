@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { distanceKm } from '../../../api'
 import type { SelectedPlace } from '../../../api'
 import { ZONES_BY_ID } from '../../../api/zones'
-import { formatKm } from '../../../lib/format'
 import { Button, Chip, LocationPicker } from '../../../components'
 import { useSavedPlaces } from '../../../hooks/useSavedPlaces'
 
@@ -30,7 +29,7 @@ export function RouteStep({ pickup, dropoff: dropoffPlace, onChange }: RouteStep
 
       {bothChosen && !samePoint && pickup && dropoffPlace && (
         <p className="rounded-xl bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
-          {formatKm(distanceKm(pickup, dropoffPlace))} garis lurus
+          Rute dipilih
           <a className="float-right underline lg:hidden" href="#hasil">
             Lihat ongkir ↓
           </a>
@@ -46,14 +45,14 @@ export function RouteStep({ pickup, dropoff: dropoffPlace, onChange }: RouteStep
         </p>
       )}
 
-      <div className="space-y-2">
-        <p className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-          ⭐ Tempat tersimpan{' '}
-          <span className="font-normal text-neutral-400 dark:text-neutral-500">
-            — tap untuk mengisi jemputan
-          </span>
-        </p>
-        {places.length > 0 ? (
+      {places.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+            ⭐ Tempat tersimpan{' '}
+            <span className="font-normal text-neutral-400 dark:text-neutral-500">
+              — tap untuk mengisi jemputan
+            </span>
+          </p>
           <div className="flex flex-wrap gap-2">
             {places.map((place) => {
               const zone = ZONES_BY_ID[place.zoneId]
@@ -80,12 +79,8 @@ export function RouteStep({ pickup, dropoff: dropoffPlace, onChange }: RouteStep
               )
             })}
           </div>
-        ) : (
-          <p className="text-xs text-neutral-400 dark:text-neutral-500">
-            Belum ada tempat tersimpan — pilih zona jemput lalu simpan lewat form di bawah.
-          </p>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="order-first grid gap-3 @lg:grid-cols-2 @lg:items-end">
         <div className="space-y-1.5">

@@ -13,6 +13,7 @@ import { buildPrintWaMessage } from '../../../lib/printWaMessage'
 import { formatIDR } from '../../../lib/format'
 import { LocationPicker } from '../../../components'
 import { WhatsAppActions } from '../../orders/WhatsAppActions'
+import { readPreferences } from '../../../lib/preferences'
 
 export interface SummaryStepProps {
   file: PrintUpload
@@ -40,6 +41,7 @@ export function SummaryStep({
   onChange,
 }: SummaryStepProps) {
   const [expired, setExpired] = useState(file.expires <= Date.now())
+  const [notes] = useState(() => readPreferences().instructions)
   useEffect(() => {
     const timer = setTimeout(() => setExpired(true), Math.max(0, file.expires - Date.now()))
     return () => clearTimeout(timer)
@@ -198,7 +200,7 @@ export function SummaryStep({
       {message && (
         <WhatsAppActions
           key={message}
-          message={message}
+          message={notes.trim() ? `${message}\nCatatan: ${notes.trim()}` : message}
           phone={PRINT_PARTNER.phone}
           order={{
             providerId: PRINT_PARTNER.id,
@@ -208,6 +210,9 @@ export function SummaryStep({
             pickupName: 'Fotokopian Campus',
             dropoffName: deliverToLabel,
             total: estimate.total,
+            repeat: deliverTo
+              ? { service: 'print', dropoff: deliverTo, paper, weight, binding, colorMode, mixedBwEnd }
+              : undefined,
           }}
         />
       )}

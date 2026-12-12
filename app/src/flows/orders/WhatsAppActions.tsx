@@ -24,7 +24,7 @@ export function WhatsAppActions({ message, phone, order }: Props) {
     if (!opened || saving || saved) return
     setSaving(true)
     try {
-      // Do not persist the message, coordinates or document access token.
+      // Save the repeatable route but never the message or document token.
       await api.placeOrder({ ...order, waUrl: buildWaLink(phone, '') })
       pushOrdersChanged()
       setSaved(true)
@@ -45,6 +45,7 @@ export function WhatsAppActions({ message, phone, order }: Props) {
 
   return (
     <div className="space-y-3">
+      <p className="text-xs">Jika disimpan, rute dan pengaturan pesanan tersimpan di perangkat ini untuk pemesanan ulang.</p>
       <label className="block text-sm font-bold">
         Periksa dan edit pesan
         <textarea

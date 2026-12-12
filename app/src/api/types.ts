@@ -116,6 +116,7 @@ export interface ServiceExtras {
 }
 
 export interface QuoteRequest {
+  roadKm?: number
   pickup?: SelectedPlace
   dropoff?: SelectedPlace
   service: ServiceId
@@ -235,7 +236,12 @@ export interface DisputeSubmissionInput {
 
 export type OrderStatus = 'pending' | 'proses' | 'selesai' | 'dibatalkan'
 
+export type RepeatRequest =
+  | {service: Exclude<ServiceId,'print'>; pickup:SelectedPlace; dropoff:SelectedPlace; extras:ServiceExtras}
+  | {service:'print'; dropoff:SelectedPlace; paper:PaperSizeId; weight:PaperWeightId; binding:BindingId; colorMode: PrintColorMode; mixedBwEnd:number}
+
 export interface OrderItem {
+  repeat?: RepeatRequest
   id: string
   createdAt: number
   status: OrderStatus
@@ -251,6 +257,7 @@ export interface OrderItem {
 }
 
 export interface PlaceOrderInput {
+  repeat?: RepeatRequest
   providerId: string
   providerName: string
   providerEmoji: string

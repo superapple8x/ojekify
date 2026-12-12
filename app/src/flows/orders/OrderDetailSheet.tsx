@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { RepeatOrder } from './RepeatOrder'
 import { api, type DisputeKind, type DisputeReport, type OrderItem } from '../../api'
 import { Button, Modal, ProviderAvatar, SkeletonLines, Tag } from '../../components'
 import { cn } from '../../lib/cn'
@@ -135,6 +136,7 @@ export function OrderDetailSheet({ order, onClose, onOrderChanged }: OrderDetail
             </a>
           </div>
 
+          <RepeatOrder order={order}/>
           {active && (
             <div className="space-y-2.5 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-800/40">
               <p className="text-xs font-extrabold text-neutral-700 dark:text-neutral-200">

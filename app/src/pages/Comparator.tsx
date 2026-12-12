@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import type { RepeatRequest } from '../api/types'
+import { draftKey as key, readPreferences } from '../lib/preferences'
 import { Bike, CloudRain, CreditCard, MapPin, Package, Printer, ShoppingBag, Utensils } from 'lucide-react'
 import { SERVICES, ZONES_BY_ID, type ServiceId } from '../api'
 import { normalizeExtras } from '../api/priceEngine'
 import { Card, Chip } from '../components'
 import { distanceMeters } from '../lib/geo'
+import { routeKey } from '../lib/routing'
+import { useRoadRoute } from '../hooks/useRoadRoute'
+import { RoutePreview } from '../flows/comparator/RoutePreview'
 import { RouteStep } from '../flows/comparator/steps/RouteStep'
 import { ExtrasStep } from '../flows/comparator/steps/ExtrasStep'
 import { ResultsView } from '../flows/comparator/ResultsView'
 import type { ComparatorDraft } from '../flows/comparator/types'
 
 const icons = { ride: Bike, food: Utensils, send: Package, print: Printer, jasa: ShoppingBag }
-const key = 'pilihjek-comparison-v2'
 const empty: ComparatorDraft = {
   service: 'ride',
   pickup: null,
@@ -21,8 +25,21 @@ const empty: ComparatorDraft = {
   extras: {},
 }
 
-function restore(param: string | null) {
-  let draft = empty
+function restore(param: string | null, repeat?: RepeatRequest) {
+  const prefs = readPreferences()
+  if (repeat && repeat.service !== 'print')
+    return {
+      ...empty,
+      ...repeat,
+      cashless: prefs.cashless,
+      extras: normalizeExtras(repeat.service, repeat.extras),
+    }
+  let draft: ComparatorDraft = {
+    ...empty,
+    service: prefs.service,
+    pickup: prefs.home,
+    cashless: prefs.cashless,
+  }
   try {
     const saved: ComparatorDraft = JSON.parse(sessionStorage.getItem(key) || 'null')
     if (
@@ -56,7 +73,19 @@ function campusTime() {
 export default function Comparator({ home = false }: { home?: boolean }) {
   const [params, setParams] = useSearchParams()
   const requested = params.get('service')
-  const [draft, setDraft] = useState(() => restore(requested))
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [prefs] = useState(readPreferences)
+  const [draft, setDraft] = useState<ComparatorDraft>(() =>
+    location.state?.calculator
+      ? { ...empty, ...location.state.calculator, extras: normalizeExtras(location.state.calculator.service) }
+      : restore(requested, location.state?.repeat),
+  )
+  const [repeated, setRepeated] = useState(Boolean(location.state?.repeat))
+  useEffect(() => {
+    if (location.state?.repeat || location.state?.calculator)
+      navigate(location.pathname, { replace: true, state: null })
+  }, [location, navigate])
   const [time, setTime] = useState(campusTime)
   const hour = Number(time.slice(0, 2))
   useEffect(() => {
@@ -71,13 +100,15 @@ export default function Comparator({ home = false }: { home?: boolean }) {
       /* in-memory only */
     }
   }, [draft, requested])
-  if (requested === 'print') return <Navigate to="/cetak" replace />
   function select(service: ServiceId) {
+    setRepeated(false)
     if (requested) setParams({}, { replace: true })
     if (service !== draft.service) setDraft({ ...draft, service, extras: normalizeExtras(service) })
   }
   const { service, pickup, dropoff } = draft
   const ready = pickup && dropoff && distanceMeters(pickup, dropoff) >= 10
+  const routing = useRoadRoute(ready ? routeKey(pickup, dropoff) : '')
+  if (requested === 'print') return <Navigate to="/cetak" replace />
   return (
     <div className="space-y-5">
       <header className="relative isolate overflow-hidden rounded-card bg-brand-900 px-5 py-6 text-white sm:px-8 sm:py-8">
@@ -105,44 +136,71 @@ export default function Comparator({ home = false }: { home?: boolean }) {
         <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-200">
           <MapPin size={15} /> UNSRI · Indralaya
         </p>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-4xl">
-          {home ? 'Mau ke mana hari ini?' : 'Bandingkan ongkir'}
+        <h1 className="mt-2 break-words text-2xl font-extrabold tracking-tight sm:text-4xl">
+          {home
+            ? prefs.name
+              ? `Mau ke mana, ${prefs.name.split(' ')[0]}?`
+              : 'Mau ke mana hari ini?'
+            : 'Bandingkan ongkir'}
         </h1>
       </header>
+      {repeated && (
+        <p className="text-sm" role="status">
+          Rute dimuat ulang. Harga dihitung ulang untuk jam sekarang. Periksa cuaca, pembayaran dan detail
+          pesanan.
+        </p>
+      )}
       <div className={ready ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}>
         <Card className="min-w-0 space-y-5" padding="sm">
           <div className="grid grid-cols-5 gap-1" aria-label="Layanan" role="group">
-            {SERVICES.map((s) => {
-              const Icon = icons[s.id]
-              const content = (
-                <>
-                  <Icon size={23} aria-hidden />
-                  {s.label}
-                </>
+            {[...SERVICES]
+              .sort(
+                (a, b) =>
+                  Number(prefs.favoriteServices.includes(b.id)) -
+                  Number(prefs.favoriteServices.includes(a.id)),
               )
-              const style =
-                'flex flex-col items-center justify-center gap-2 rounded-xl py-3 text-[11px] font-bold hover:bg-brand-50 aria-pressed:bg-brand-100 aria-pressed:text-brand-900 sm:text-xs dark:hover:bg-neutral-800 dark:aria-pressed:bg-brand-900 dark:aria-pressed:text-brand-100'
-              return s.id === 'print' ? (
-                <Link key={s.id} className={style} to="/cetak">
-                  {content}
-                </Link>
-              ) : (
-                <button
-                  key={s.id}
-                  className={style}
-                  aria-pressed={service === s.id}
-                  onClick={() => select(s.id)}
-                >
-                  {content}
-                </button>
-              )
-            })}
+              .map((s) => {
+                const Icon = icons[s.id]
+                const content = (
+                  <>
+                    <Icon size={23} aria-hidden />
+                    {s.label}
+                  </>
+                )
+                const style =
+                  'flex flex-col items-center justify-center gap-2 rounded-xl py-3 text-[11px] font-bold hover:bg-brand-50 aria-pressed:bg-brand-100 aria-pressed:text-brand-900 sm:text-xs dark:hover:bg-neutral-800 dark:aria-pressed:bg-brand-900 dark:aria-pressed:text-brand-100'
+                return s.id === 'print' ? (
+                  <Link key={s.id} className={style} to="/cetak">
+                    {content}
+                  </Link>
+                ) : (
+                  <button
+                    key={s.id}
+                    className={style}
+                    aria-pressed={service === s.id}
+                    onClick={() => select(s.id)}
+                  >
+                    {content}
+                  </button>
+                )
+              })}
           </div>
           <RouteStep
             pickup={pickup}
             dropoff={dropoff}
-            onChange={(pickup, dropoff) => setDraft({ ...draft, pickup, dropoff })}
+            onChange={(pickup, dropoff) => {
+              setRepeated(false)
+              setDraft({ ...draft, pickup, dropoff })
+            }}
           />
+          {ready && (
+            <RoutePreview
+              {...routing}
+              draft={draft}
+              hour={hour}
+              onChange={(pickup, dropoff) => setDraft({ ...draft, pickup, dropoff })}
+            />
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <Chip
               selected={draft.raining}
@@ -172,6 +230,7 @@ export default function Comparator({ home = false }: { home?: boolean }) {
               className="min-h-11 shrink-0 font-bold"
               onClick={() => {
                 setDraft(empty)
+                setRepeated(false)
                 setParams({}, { replace: true })
               }}
             >
@@ -179,7 +238,9 @@ export default function Comparator({ home = false }: { home?: boolean }) {
             </button>
           </div>
         </Card>
-        {ready && <ResultsView draft={draft} hour={hour} />}
+        {ready && (
+          <ResultsView draft={draft} hour={hour} roadKm={routing.route?.km} loading={routing.loading} />
+        )}
       </div>
     </div>
   )

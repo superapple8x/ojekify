@@ -12,25 +12,6 @@ export interface SavedPlace {
   zoneId: string
 }
 
-export const DEFAULT_SAVED_PLACES: SavedPlace[] = [
-  {
-    id: 'saved-dorm',
-    label: 'My Dorm',
-    detail: 'Asrama (Dorm)',
-    lat: -2.905,
-    lng: 104.648,
-    zoneId: 'asrama-putih',
-  },
-  {
-    id: 'saved-fatek',
-    label: 'Fakultas Teknik',
-    detail: 'Fakultas Teknik',
-    lat: -2.9148,
-    lng: 104.6453,
-    zoneId: 'fak-teknik',
-  },
-]
-
 const STORAGE_KEY = 'pilihjek-saved-places'
 const DEDUPE_METERS = 50
 
@@ -77,7 +58,7 @@ export function useSavedPlaces() {
     } catch {
       // corrupted storage — fall through to defaults
     }
-    return DEFAULT_SAVED_PLACES
+    return []
   })
 
   useEffect(() => {

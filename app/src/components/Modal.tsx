@@ -13,6 +13,7 @@ export interface ModalProps {
   size?: ModalSize
   closeOnBackdrop?: boolean
   className?: string
+  mobileFull?: boolean
 }
 
 const sizeClasses: Record<ModalSize, string> = {
@@ -33,6 +34,7 @@ export function Modal({
   size = 'md',
   closeOnBackdrop = true,
   className,
+  mobileFull,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
@@ -96,6 +98,7 @@ export function Modal({
         className={cn(
           'relative z-10 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-pop animate-slide-up dark:bg-neutral-900 motion-reduce:animate-none sm:max-h-[85vh] sm:rounded-modal',
           sizeClasses[size],
+          mobileFull && 'max-sm:h-dvh max-sm:max-h-dvh! max-sm:rounded-none! max-sm:pb-[env(safe-area-inset-bottom)]',
           className,
         )}
       >

@@ -49,20 +49,19 @@ export function LocationPicker({
                 📍
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-neutral-900 dark:text-neutral-100">
-                  {value.label}
-                </span>
+                <span className="block truncate text-neutral-900 dark:text-neutral-100">{value.label}</span>
                 {value.detail && (
-                  <span id={detailId} className="block truncate text-xs font-normal text-neutral-500 dark:text-neutral-400">
+                  <span
+                    id={detailId}
+                    className="block truncate text-xs font-normal text-neutral-500 dark:text-neutral-400"
+                  >
                     {value.detail}
                   </span>
                 )}
               </span>
             </span>
           ) : (
-            <span className="truncate text-neutral-400 dark:text-neutral-500">
-              {placeholder}
-            </span>
+            <span className="truncate text-neutral-400 dark:text-neutral-500">{placeholder}</span>
           )}
           <span
             aria-hidden
@@ -84,13 +83,15 @@ export function LocationPicker({
         )}
       </div>
 
-      <LocationPickerSheet
-        open={open}
-        onClose={() => setOpen(false)}
-        value={value}
-        onChange={onChange}
-        title={title}
-      />
+      {open && (
+        <LocationPickerSheet
+          open={open}
+          onClose={() => setOpen(false)}
+          value={value}
+          onChange={onChange}
+          title={title}
+        />
+      )}
     </>
   )
 }

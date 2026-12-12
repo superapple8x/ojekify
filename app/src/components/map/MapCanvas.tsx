@@ -10,6 +10,9 @@ export interface MapCanvasProps {
   onMarkerChange: (pos: { lat: number; lng: number }) => void
   className?: string
   interactive?: boolean
+  destination?: { lat: number; lng: number }
+  path?: [number, number][]
+  onDestinationChange?: MapCanvasProps['onMarkerChange']
 }
 
 // Plain OSM standard tiles for both themes — keyless. CARTO basemaps
@@ -20,12 +23,12 @@ export interface MapCanvasProps {
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const ATTRIB = '© OpenStreetMap contributors'
 
-function createBrandIcon(): L.DivIcon {
+function createBrandIcon(label = ''): L.DivIcon {
   return L.divIcon({
     className: 'pilihjek-marker',
-    html: '<span style="display:grid;place-items:center;width:32px;height:32px;background:#10b981;border:2px solid white;border-radius:9999px;box-shadow:0 2px 8px rgba(0,0,0,0.25);font-size:16px;line-height:1;">📍</span>',
+    html: `<span style="display:grid;place-items:center;width:32px;height:32px;background:${label === 'B' ? '#b83c23' : '#016449'};color:white;font-weight:800;border:3px solid white;border-radius:9999px;box-shadow:0 2px 8px #0005;font-size:16px">${label || '●'}</span>`,
     iconSize: [32, 32],
-    iconAnchor: [16, 32],
+    iconAnchor: [16, 16],
   })
 }
 
@@ -36,6 +39,9 @@ export function MapCanvas({
   onMarkerChange,
   className,
   interactive = true,
+  destination,
+  path,
+  onDestinationChange,
 }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
@@ -46,9 +52,11 @@ export function MapCanvas({
   // creation), so they must read current props via refs instead of closures.
   const onMarkerChangeRef = useRef(onMarkerChange)
   const interactiveRef = useRef(interactive)
+  const endRef = useRef(onDestinationChange)
   useEffect(() => {
     onMarkerChangeRef.current = onMarkerChange
     interactiveRef.current = interactive
+    endRef.current = onDestinationChange
   })
 
   // Init / destroy map
@@ -62,11 +70,8 @@ export function MapCanvas({
       // Service area is Indralaya + surroundings — keep users from panning
       // to nowhere and getting lost. Markers themselves may still sit
       // outside (e.g. far GPS fix); the sheet's isFar guard handles that.
-      minZoom: 12,
-      maxBounds: L.latLngBounds(
-        L.latLng(-3.3, 103.9),
-        L.latLng(-2.5, 105.3),
-      ),
+      minZoom: destination ? 8 : 12,
+      maxBounds: L.latLngBounds(L.latLng(-3.3, 103.9), L.latLng(-2.5, 105.3)),
       maxBoundsViscosity: 0.8,
     }).setView([center.lat, center.lng], zoom)
 
@@ -78,7 +83,7 @@ export function MapCanvas({
     mapRef.current = map
 
     const onClick = (e: L.LeafletMouseEvent) => {
-      if (!interactiveRef.current) return
+      if (!interactiveRef.current || endRef.current) return
       onMarkerChangeRef.current({ lat: e.latlng.lat, lng: e.latlng.lng })
     }
     map.on('click', onClick)
@@ -110,7 +115,8 @@ export function MapCanvas({
       const m = L.marker([marker.lat, marker.lng], {
         draggable: interactive,
         autoPan: true,
-        icon: createBrandIcon(),
+        icon: createBrandIcon(destination ? 'A' : ''),
+        title: destination ? 'A · Jemput' : 'Lokasi pilihan',
       }).addTo(map)
       m.on('dragend', () => {
         const ll = m.getLatLng()
@@ -128,16 +134,16 @@ export function MapCanvas({
         else markerRef.current.dragging.disable()
       }
     }
-  // NOTE: onMarkerChange intentionally omitted — Leaflet handlers bound above
-  // read it via onMarkerChangeRef, so including it would only churn
-  // dragging state on every parent re-render.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [marker, interactive])
+    // NOTE: onMarkerChange intentionally omitted — Leaflet handlers bound above
+    // read it via onMarkerChangeRef, so including it would only churn
+    // dragging state on every parent re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marker, interactive, destination])
 
   // Imperative setView when center prop changes externally (search/GPS)
   useEffect(() => {
     const map = mapRef.current
-    if (!map) return
+    if (!map || destination) return
     const c = map.getCenter()
     const z = map.getZoom()
     const dLat = Math.abs(c.lat - center.lat)
@@ -145,7 +151,44 @@ export function MapCanvas({
     if (dLat > 0.0001 || dLng > 0.0001 || z !== zoom) {
       map.setView([center.lat, center.lng], zoom, { animate: true })
     }
-  }, [center.lat, center.lng, zoom])
+  }, [center.lat, center.lng, zoom, destination])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !destination || !marker) return
+    const start = markerRef.current
+    const resetStart = () => start?.setLatLng(marker)
+    start?.on('dragend', resetStart)
+    const end = L.marker(destination, {
+      title: 'B · Antar',
+      icon: createBrandIcon('B'),
+      draggable: true,
+      autoPan: true,
+    }).addTo(map)
+    end.on('dragend', () => {
+      const { lat, lng } = end.getLatLng()
+      endRef.current?.({ lat, lng })
+      end.setLatLng(destination)
+    })
+    const line = L.polyline(
+      path ?? [
+        [marker.lat, marker.lng],
+        [destination.lat, destination.lng],
+      ],
+      {
+        weight: 5,
+        color: path ? '#047857' : '#64748b',
+        dashArray: path ? undefined : '7 9',
+      },
+    ).addTo(map)
+    const bounds = line.getBounds().extend(marker).extend(destination)
+    map.fitBounds(bounds, { padding: [35, 35], maxZoom: 18, animate: false })
+    return () => {
+      start?.off('dragend', resetStart)
+      end.remove()
+      line.remove()
+    }
+  }, [destination, marker, path])
 
   // Enable/disable interaction (all handlers — a partial toggle would still
   // let touch/keyboard users move a supposedly static map)
@@ -219,7 +262,7 @@ export function MapCanvas({
     <div
       ref={containerRef}
       className={cn(
-        'h-64 w-full overflow-hidden rounded-2xl bg-neutral-100 dark:bg-neutral-800',
+        'isolate w-full overflow-hidden rounded-2xl bg-neutral-100 dark:bg-neutral-800',
         isDark && 'pilihjek-tiles-dark',
         className,
       )}

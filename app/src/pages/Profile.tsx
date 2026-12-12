@@ -1,92 +1,188 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, type Zone } from '../api'
-import { Card, EmptyState } from '../components'
+import { Heart, MapPin, Trash2 } from 'lucide-react'
+import { PROVIDERS, SERVICES, type SelectedPlace, type ServiceId } from '../api'
+import { Button, Card, Chip, LocationPicker } from '../components'
+import { FavoriteButton } from '../components/FavoriteButton'
+import { useFavorites } from '../hooks/useFavorites'
 import { useSavedPlaces } from '../hooks/useSavedPlaces'
+import { readPreferences, savePreferences, type Preferences } from '../lib/preferences'
+
+const field =
+  'mt-2 block min-h-11 w-full rounded-xl border border-neutral-300 bg-transparent p-3 text-sm font-normal dark:border-neutral-700 dark:bg-neutral-900'
 
 export default function Profile() {
-  const { places, removePlace } = useSavedPlaces()
-  const [zones, setZones] = useState<Zone[]>([])
-
-  useEffect(() => {
-    let alive = true
-    void api.getZones().then((zoneItems) => {
-      if (!alive) return
-      setZones(zoneItems)
-    })
-    return () => {
-      alive = false
-    }
-  }, [])
-
-  const resolvePlace = (zoneId: string) => zones.find((zone) => zone.id === zoneId)
-
+  const [prefs, setPrefs] = useState(readPreferences)
+  const [feedback, setFeedback] = useState('')
+  const favorites = useFavorites()
+  const { places, savePlace, removePlace } = useSavedPlaces()
+  const [place, setPlace] = useState<SelectedPlace | null>(null)
+  const [label, setLabel] = useState('')
+  function change(patch: Partial<Preferences>) {
+    setPrefs({ ...prefs, ...patch })
+    setFeedback('')
+  }
+  function favoriteService(id: ServiceId) {
+    const ids = prefs.favoriteServices
+    change({ favoriteServices: ids.includes(id) ? ids.filter((s) => s !== id) : [...ids, id] })
+  }
   return (
-    <div className="animate-fade-in mx-auto max-w-2xl space-y-6">
-      <header className="flex items-center gap-4">
-        <span
-          aria-hidden
-          className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-2xl shadow-md shadow-brand-500/30"
-        >
-          🎓
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold tracking-tight">Profil kamu</h1>
-          <p className="mt-0.5 truncate text-sm text-neutral-500 dark:text-neutral-400">
-            Mahasiswa percontohan • Prodi Teknik • Mock (belum ada login)
-          </p>
-        </div>
+    <div className="mx-auto max-w-2xl space-y-5">
+      <header>
+        <h1 className="text-2xl font-extrabold">Profil kamu</h1>
+        <p className="mt-1 text-sm">Tanpa akun · Disimpan di perangkat ini.</p>
       </header>
-
-      <section aria-labelledby="saved-places-title">
-        <h2 id="saved-places-title" className="mb-3 flex items-center gap-2 text-lg font-extrabold">
-          <span aria-hidden>📍</span> Tempat tersimpan
-        </h2>
-        {places.length === 0 ? (
-          <EmptyState
-            icon="🏷️"
-            title="Belum ada tempat tersimpan"
-            description="Saat membandingkan harga, pilih zona jemput lalu simpan lewat form “Simpan jemputan ini”."
-            action={
-              <Link to="/bandingkan" className="rounded-full bg-brand-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-brand-500/25 transition-colors hover:bg-brand-400">
-                💸 Pilih rute dulu
-              </Link>
-            }
+      <Card className="space-y-4 text-sm font-semibold">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label>
+            Nama
+            <input
+              className={field}
+              maxLength={80}
+              autoComplete="name"
+              value={prefs.name}
+              onChange={(e) => change({ name: e.target.value })}
+            />
+          </label>
+          <label>
+            Fakultas
+            <input
+              className={field}
+              maxLength={80}
+              value={prefs.faculty}
+              onChange={(e) => change({ faculty: e.target.value })}
+            />
+          </label>
+        </div>
+        <div>
+          <p className="mb-2">Rumah atau kos · Jemputan awal</p>
+          <LocationPicker value={prefs.home} title="Rumah atau kos" onChange={(home) => change({ home })} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label>
+            Layanan awal
+            <select
+              className={field}
+              value={prefs.service}
+              onChange={(e) => change({ service: e.target.value as Preferences['service'] })}
+            >
+              {SERVICES.filter((s) => s.id !== 'print').map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Pembayaran
+            <select
+              className={field}
+              value={prefs.cashless ? 'noncash' : 'cash'}
+              onChange={(e) => change({ cashless: e.target.value === 'noncash' })}
+            >
+              <option value="cash">Tunai</option>
+              <option value="noncash">Non-tunai</option>
+            </select>
+          </label>
+        </div>
+        <fieldset>
+          <legend className="mb-2">Layanan favorit · Tampilkan dulu di Beranda</legend>
+          <div className="flex flex-wrap gap-2">
+            {SERVICES.map((s) => (
+              <Chip
+                key={s.id}
+                selected={prefs.favoriteServices.includes(s.id)}
+                onClick={() => favoriteService(s.id)}
+              >
+                {s.label}
+              </Chip>
+            ))}
+          </div>
+        </fieldset>
+        <label className="block">
+          Catatan pengantaran untuk WhatsApp
+          <textarea
+            className={field}
+            maxLength={400}
+            value={prefs.instructions}
+            onChange={(e) => change({ instructions: e.target.value })}
           />
-        ) : (
-          <Card padding="none" className="overflow-hidden">
-            <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
-              {places.map((place) => {
-                const zone = resolvePlace(place.zoneId)
-                return (
-                  <li key={place.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                    <span className="text-xl" aria-hidden>
-                      {zone?.emoji ?? '📍'}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-extrabold">{place.label}</p>
-                      <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-                        {zone ? `${zone.name} • ${zone.area === 'kampus' ? 'dalam kampus' : 'luar kampus'}` : 'Zona dihapus dari katalog'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removePlace(place.id)}
-                      aria-label={`Hapus ${place.label}`}
-                      className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-neutral-100 text-neutral-500 transition-colors hover:bg-red-100 hover:text-red-600 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-red-500/20 dark:hover:text-red-400"
-                    >
-                      ✕
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </Card>
+        </label>
+        <Button
+          block
+          onClick={() => {
+            try {
+              savePreferences(prefs)
+              setFeedback('Preferensi tersimpan.')
+            } catch {
+              setFeedback('Periksa penyimpanan perangkat.')
+            }
+          }}
+        >
+          Simpan preferensi
+        </Button>
+        <p role="status">{feedback}</p>
+      </Card>
+      <Card className="space-y-3">
+        <h2 className="flex items-center gap-2 font-bold">
+          <Heart size={18} />
+          Jasa favorit
+        </h2>
+        {PROVIDERS.filter((p) => favorites.includes(p.id)).map((p) => (
+          <div key={p.id} className="flex items-center justify-between">
+            <Link className="font-semibold" to={`/provider/${p.id}`}>
+              {p.name} ↗
+            </Link>
+            <FavoriteButton provider={p} />
+          </div>
+        ))}
+        <Link className="inline-block py-2 text-sm font-bold underline" to="/provider">
+          Jelajahi jasa
+        </Link>
+      </Card>
+      <Card className="space-y-3">
+        <h2 className="flex items-center gap-2 font-bold">
+          <MapPin size={18} />
+          Tempat tersimpan
+        </h2>
+        {places.map((p) => (
+          <div key={p.id} className="flex items-center justify-between gap-3 text-sm">
+            <span className="truncate">
+              {p.label} · {p.detail}
+            </span>
+            <button className="p-3" aria-label={`Hapus ${p.label}`} onClick={() => removePlace(p.id)}>
+              <Trash2 size={17} />
+            </button>
+          </div>
+        ))}
+        <LocationPicker
+          title="Tambah tempat"
+          placeholder="Tambah tempat…"
+          value={place}
+          onChange={setPlace}
+        />
+        {place && (
+          <>
+            <input
+              aria-label="Nama tempat"
+              placeholder={place.label}
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              maxLength={40}
+              className={field}
+            />
+            <Button
+              onClick={() => {
+                savePlace(label.trim() || place.label, place)
+                setPlace(null)
+                setLabel('')
+              }}
+            >
+              Simpan tempat
+            </Button>
+          </>
         )}
-        <p className="mt-3 text-[11px] text-neutral-400 dark:text-neutral-500">
-          Pilih titik jemput di Beranda lalu tekan Simpan titik jemput. Tempat disimpan di perangkat ini.
-        </p>
-      </section>
+      </Card>
     </div>
   )
 }

@@ -7,11 +7,25 @@ import { formatIDR } from '../../lib/format'
 import { conditionsFromDraft, type ComparatorDraft } from './types'
 import { ReceiptModal } from './ReceiptModal'
 import { ProviderSheet } from './ProviderSheet'
+import { FavoriteButton } from '../../components/FavoriteButton'
+import { useFavorites } from '../../hooks/useFavorites'
 
 const sorts = ['Termurah', 'Tercepat', 'Rating'] as const
 type Sort = (typeof sorts)[number]
 
-export function ResultsView({ draft, hour }: { draft: ComparatorDraft; hour: number }) {
+export function ResultsView({
+  draft,
+  hour,
+  roadKm,
+  loading = false,
+  embedded = false,
+}: {
+  draft: ComparatorDraft
+  hour: number
+  roadKm?: number
+  loading?: boolean
+  embedded?: boolean
+}) {
   const [sort, setSort] = useState<Sort>(() => {
     try {
       return sorts.find((s) => s === sessionStorage.getItem('pj-sort')) ?? 'Termurah'
@@ -21,6 +35,8 @@ export function ResultsView({ draft, hour }: { draft: ComparatorDraft; hour: num
   })
   const [filtered, setFiltered] = useState(() => readFilter('pj-fees'))
   const [posterOnly, setPosterOnly] = useState(() => readFilter('pj-poster'))
+  const favorites = useFavorites()
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
   function filters(fees: boolean, poster: boolean) {
     setFiltered(fees)
     setPosterOnly(poster)
@@ -36,6 +52,7 @@ export function ResultsView({ draft, hour }: { draft: ComparatorDraft; hour: num
   const { pickup, dropoff, extras } = draft
   if (!pickup || !dropoff) return null
   const { rows } = compareQuotes(PROVIDERS, {
+    roadKm,
     pickup,
     dropoff,
     pickupZoneId: pickup.zoneId,
@@ -45,9 +62,12 @@ export function ResultsView({ draft, hour }: { draft: ComparatorDraft; hour: num
     extras,
   })
   const visible = rows.filter(
-    (r) => (!filtered || r.provider.noHiddenFees) && (!posterOnly || r.quote.basis === 'poster'),
+    (r) =>
+      (!filtered || r.provider.noHiddenFees) &&
+      (!posterOnly || r.quote.basis === 'poster') &&
+      (!favoritesOnly || favorites.includes(r.provider.id)),
   )
-  const minimum = visible[0]?.quote.total
+  const minimum = favoritesOnly ? rows[0]?.quote.total : visible[0]?.quote.total
   if (sort === 'Tercepat')
     visible.sort((a, b) => a.provider.responseTimeMinutes - b.provider.responseTimeMinutes)
   if (sort === 'Rating') visible.sort((a, b) => b.provider.rating - a.provider.rating)
@@ -67,9 +87,9 @@ export function ResultsView({ draft, hour }: { draft: ComparatorDraft; hour: num
     .filter(Boolean)
     .join(' · ')
   return (
-    <section id="hasil" className="min-w-0 space-y-4" aria-label="Perbandingan">
+    <section id={embedded ? undefined : 'hasil'} className="min-w-0 space-y-4" aria-label="Perbandingan">
       <h2 className="text-xl font-extrabold" aria-live="polite">
-        {visible.length} estimasi ongkir
+        {loading ? 'Menghitung rute…' : `${visible.length} estimasi ongkir`}
       </h2>
       <div className="flex flex-wrap gap-2">
         {sorts.map((value) => (
@@ -94,6 +114,11 @@ export function ResultsView({ draft, hour }: { draft: ComparatorDraft; hour: num
         <Chip selected={posterOnly} onClick={() => filters(filtered, !posterOnly)}>
           Tarif poster
         </Chip>
+        {(favorites.length > 0 || favoritesOnly) && (
+          <Chip selected={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>
+            Favorit
+          </Chip>
+        )}
       </div>
       <p className="text-xs leading-relaxed">
         Di luar belanja dan nominal top-up. Tarif poster @kuyjek_unsri_indralaya belum dikonfirmasi ulang.
@@ -102,7 +127,14 @@ export function ResultsView({ draft, hour }: { draft: ComparatorDraft; hour: num
       {visible.length === 0 && (
         <div className="space-y-3">
           <p>Tidak ada tarif yang cocok untuk rute dan filter ini.</p>
-          <Button onClick={() => filters(false, false)}>Hapus filter</Button>
+          <Button
+            onClick={() => {
+              filters(false, false)
+              setFavoritesOnly(false)
+            }}
+          >
+            Hapus filter
+          </Button>
         </div>
       )}
       <ol className="space-y-3">
@@ -119,16 +151,17 @@ export function ResultsView({ draft, hour }: { draft: ComparatorDraft; hour: num
                     {p.rating.toFixed(1)} <Clock size={14} /> ±{p.responseTimeMinutes} menit
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="ml-auto text-right">
                   <strong className="text-xl tracking-tight tabular-nums">{formatIDR(q.total)}</strong>
                   <p className="text-xs font-bold text-brand-700 dark:text-brand-300">
-                    {visible.length === 1
+                    {visible.length === 1 && !favoritesOnly
                       ? 'Estimasi'
                       : q.total === minimum
                         ? 'Termurah'
-                        : `+${formatIDR(q.total - minimum)}`}
+                        : `+${formatIDR(q.total - minimum)}${favoritesOnly ? ' dari termurah' : ''}`}
                   </p>
                 </div>
+                <FavoriteButton provider={p} />
               </div>
               <p className="mt-3 text-xs font-medium">
                 {q.lines[0].label} · {q.lines.length - 1} biaya tambahan
@@ -157,6 +190,7 @@ export function ResultsView({ draft, hour }: { draft: ComparatorDraft; hour: num
                 </details>
                 <Button
                   size="sm"
+                  disabled={loading}
                   aria-label={`Siapkan pesan untuk ${p.name}`}
                   onClick={() => setProviderId(p.id)}
                 >
@@ -176,6 +210,7 @@ export function ResultsView({ draft, hour }: { draft: ComparatorDraft; hour: num
           errandLabel={ERRAND_KINDS.find((k) => k.id === extras.errandKind)?.label}
           itemCount={extras.itemCount}
           details={details}
+          extras={extras}
           onClose={() => setProviderId('')}
           onShowReceipt={() => setReceipt(true)}
         />

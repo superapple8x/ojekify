@@ -63,7 +63,7 @@ Jasa ojek dan antar lokal di sekitar kampus (seperti **Kuy Jek** dan sejenisnya)
 
 Pilih layanan dan dua titik berbeda di Beranda. Estimasi langsung berubah saat kamu mengubah rute, kondisi, atau detail pesanan.
 
-- Pilih **zona populer**, cari alamat, geser pin di peta, atau pakai **GPS**. Filter **Tarif poster** hanya menampilkan rute yang cocok dengan daftar tarif.
+- Pilih **zona populer**, cari alamat, geser pin di peta, atau pakai **GPS**. Filter **Tarif poster** hanya menampilkan rute yang cocok dengan daftar tarif. Geser A dan B di peta untuk mengubah jemputan dan tujuan. Jarak dan durasi rute mobil tidak memperhitungkan lalu lintas langsung.
 - Hasil langsung diurutkan dari yang **termurah**, lengkap dengan estimasi waktu respon admin, rating, dan label (*Termurah*, *Respon Tercepat*, *Tanpa Biaya Tersembunyi*).
 
 | Pilih Layanan | Pilih Rute Jemput & Antar |
@@ -130,7 +130,9 @@ Sebelum memilih, kamu bisa melihat profil tiap jasa di halaman **Provider**:
 
 ### 6. Riwayat Pesanan & Lokasi Tersimpan 📍
 
-Semua pesanan tercatat rapi di halaman **Pesanan**, dan lokasi yang sering kamu pakai (seperti kost, asrama, atau fakultas) bisa **disimpan di Profil** supaya order berikutnya makin cepat.
+Setelah mengirim pesan, simpan pesanan di perangkat. **Bandingkan lagi** memakai rute dan detail sebelumnya dengan tarif saat ini. Untuk mencetak lagi, unggah PDF baru. Pesanan lama yang tidak menyimpan lokasi lengkap mungkin tidak mendukung pemesanan ulang.
+
+Di **Profil**, simpan nama, fakultas, kos, lokasi, metode pembayaran, layanan dan catatan pengantaran. Ketuk ikon hati untuk menyimpan jasa favorit. Di halaman jasa, buka Ringkasan, Tarif, Ulasan atau Informasi untuk memeriksa detailnya.
 
 | Riwayat Pesanan | Profil & Lokasi Tersimpan |
 |---|---|
@@ -202,7 +204,7 @@ Bukan. PilihJek menghubungkan kamu dengan jasa ojek dan antar lokal yang sudah a
 PilihJek menghitung berdasarkan daftar harga tiap jasa, dan **rincian biayanya ikut dikirim ke WhatsApp admin** agar transparan sejak awal. Meski begitu, tarif tetap mengikuti kebijakan masing-masing jasa jika sewaktu-waktu ada pembaruan. Jika terjadi selisih yang tidak wajar, kamu bisa melaporkannya dan memberi ulasan untuk membantu mahasiswa lain.
 
 **Apakah saya harus membuat akun? Bagaimana dengan keamanan data saya?**
-Tidak perlu login atau daftar akun. Riwayat pesanan dan lokasi tersimpan hanya disimpan **di perangkatmu sendiri**. Untuk cetak, PDF diunggah ke server dan tautan unduh berlaku 24 jam. Bagikan hanya kepada penerima yang dituju.
+Tidak perlu akun. Profil, favorit, riwayat pesanan dan koordinat untuk pesan ulang tersimpan di perangkat. Riwayat pencarian terbaru hanya berlaku selama sesi tab. Pencarian alamat menggunakan Photon; koordinat rute dikirim ke OSRM untuk menghitung jarak dan waktu. Untuk cetak, PDF diunggah ke server dan tautan unduh berlaku 24 jam. Bagikan hanya kepada penerima yang dituju.
 
 **Kenapa cetak dokumen harus dalam format PDF?**
 Supaya tata letak, font, dan margin dokumenmu tidak berantakan saat dibuka di komputer fotokopian (masalah yang sering terjadi pada file Word atau PowerPoint).
@@ -236,7 +238,8 @@ npm start
 - `npm start` melayani `dist` dan `/api/print` pada `PORT` (default 3000). Gunakan satu server Node dengan volume persisten, di balik HTTPS publik agar tautan bisa dibuka penerima. Tautan `localhost` hanya bekerja di perangkat server.
 - `PRINT_DIR` menentukan direktori SQLite privat di luar folder web (default `~/.local/share/pilihjek`). Batas total PDF 1.000 MiB. Unduhan ditolak saat kedaluwarsa; pembersihan berjalan saat startup dan tiap menit selama server hidup.
 - `VITE_KUY_JEK_PHONE` dan `VITE_PRINT_PHONE` opsional saat build. Isi dengan nomor publik terverifikasi berformat `62...`. Tanpa nomor, WhatsApp membuka pemilih kontak.
-- Rute antarfakultas, asrama–fakultas, kampus–Griya Sejahtera dan kampus–Pasar Pagi memakai [poster](concept_and_design/price%20reference%20and%20location/locations_and_price.jpg) bila kedua titik berjarak maksimal 150 m dari patokan. Rute lainnya memakai simulasi jarak lurus. Batas 8 item dan Rp100.000 tumpang tindih di [poster cas](concept_and_design/price%20reference%20and%20location/policy_and_price_2.jpg); aplikasi menampilkan batas atas disertai catatan.
+- `VITE_OSRM_URL` mengatur URL dasar layanan OSRM tanpa garis miring akhir. Default `https://router.project-osrm.org` untuk uji coba. Gunakan layanan sendiri untuk trafik produksi.
+- Rute antarfakultas, asrama–fakultas, kampus–Griya Sejahtera dan kampus–Pasar Pagi memakai [poster](concept_and_design/price%20reference%20and%20location/locations_and_price.jpg) bila kedua titik berjarak maksimal 150 m dari patokan. Rute lainnya memakai simulasi jarak jalan, atau garis lurus bila rute jalan tidak tersedia. Batas 8 item dan Rp100.000 tumpang tindih di [poster cas](concept_and_design/price%20reference%20and%20location/policy_and_price_2.jpg); aplikasi menampilkan batas atas disertai catatan.
 
 ## Deploy frontend statis ke Vercel
 

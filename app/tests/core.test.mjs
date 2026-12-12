@@ -27,6 +27,14 @@ test('Kuy poster rates override distance only on supported routes', () => {
   assert.equal(compareQuotes([{ ...kuy, fares: {} }, kuy], route).rows.length, 1)
 })
 
+test('road distance changes distance bands but not the fixed tariff', () => {
+  assert.equal(quote({ roadKm: 8 }).total, 7000)
+  assert.equal(quote({ roadKm: 8, dropoffZoneId: 'alun-alun' }).total, 15000)
+  const fallback = quote({ roadKm: NaN, dropoffZoneId: 'alun-alun' })
+  assert.equal(fallback.total, quote({ dropoffZoneId: 'alun-alun' }).total)
+  assert.match(fallback.lines[0].label, /lurus/)
+})
+
 test('rain excludes rides, night wraps at midnight, and fees stack', () => {
   for (const [hour, total] of [
     [21, 7000],

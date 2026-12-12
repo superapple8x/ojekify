@@ -3,9 +3,36 @@ import { CAMPUS_CENTER, ZONES, ZONES_BY_ID } from '../../api/zones'
 import type { PlaceSource, SelectedPlace } from '../../api/types'
 import { Button, Chip, Modal } from '../../components'
 import { MAX_SNAP_METERS, nearestZone } from '../../lib/geo'
-import { reverseGeocode, searchPlacesWithStatus, type GeocodeResult, type SearchStatus } from '../../lib/geocode'
+import {
+  reverseGeocode,
+  searchPlacesWithStatus,
+  type GeocodeResult,
+  type SearchStatus,
+} from '../../lib/geocode'
 import { useSavedPlaces } from '../../hooks/useSavedPlaces'
 import { MapCanvas } from './MapCanvas'
+import { readPreferences } from '../../lib/preferences'
+import { LocateFixed, Search } from 'lucide-react'
+
+const recentKey = 'pilihjek-recent-places'
+function recentPlaces(): SelectedPlace[] {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(recentKey) || '[]')
+    return data.filter(
+      (p: SelectedPlace) => ZONES_BY_ID[p.zoneId] && Number.isFinite(p.lat) && Number.isFinite(p.lng),
+    )
+  } catch {
+    return []
+  }
+}
+
+const aliases: Record<string, string> = {
+  'fak-teknik': 'ft fatek',
+  'fak-ekonomi': 'fe fekon',
+  perpustakaan: 'perpus library',
+  'kampus-utama': 'unsri indralaya',
+  'asrama-putih': 'asrama putih dorm',
+}
 
 export interface LocationPickerSheetProps {
   open: boolean
@@ -23,6 +50,15 @@ export function LocationPickerSheet({
   title = 'Pilih lokasi',
 }: LocationPickerSheetProps) {
   const { places } = useSavedPlaces()
+  const [recent, setRecent] = useState(recentPlaces)
+  const [home] = useState(() => readPreferences().home)
+  const preview = useRef<HTMLDivElement>(null)
+  const gpsGeneration = useRef(0)
+  const stopGps = useCallback(() => {
+    gpsGeneration.current++
+    setGpsState('idle')
+    setGpsHint(null)
+  }, [])
 
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<GeocodeResult[]>([])
@@ -118,11 +154,15 @@ export function LocationPickerSheet({
       return
     }
 
+    const local = ZONES.filter((z) =>
+      `${z.name} ${aliases[z.id] ?? ''}`.toLowerCase().includes(q.toLowerCase()),
+    ).map((z) => ({ lat: z.lat, lng: z.lng, label: z.name, detail: 'Zona PilihJek · Indralaya' }))
+    setResults(local)
     setSearching(true)
+    const controller = new AbortController()
     const timer = window.setTimeout(async () => {
       const seq = ++searchSeqRef.current
       searchAbortRef.current?.abort()
-      const controller = new AbortController()
       searchAbortRef.current = controller
       const { lat, lng } = biasRef.current
       // searchPlacesWithStatus never rejects — aborts resolve to [] — so a
@@ -134,15 +174,15 @@ export function LocationPickerSheet({
         lng,
       })
       // Superseded by a newer keystroke's fetch — it owns the state.
-      if (searchSeqRef.current !== seq) return
-      setResults(status.results)
+      if (controller.signal.aborted || searchSeqRef.current !== seq) return
+      setResults([...local, ...status.results.filter((hit) => !local.some((z) => z.label === hit.label))])
       setSearchOffline(status.offline)
       setSearching(false)
     }, 300)
 
     return () => {
       clearTimeout(timer)
-      // keep abort for next effect; don't abort immediately on debounce cancel
+      controller.abort()
     }
     // bias via biasRef on purpose — pin moves must not refetch
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -183,37 +223,31 @@ export function LocationPickerSheet({
 
   useEffect(() => {
     return () => {
+      stopGps()
       if (reverseTimerRef.current) window.clearTimeout(reverseTimerRef.current)
       searchAbortRef.current?.abort()
       reverseAbortRef.current?.abort()
     }
-  }, [])
+  }, [stopGps])
 
-  // Stable identity (only scheduleReverse dep, itself stable) so MapCanvas
-  // never re-binds Leaflet handlers on source flips. Reads the *previous*
-  // source from the ref before overwriting it, to decide whether an explicit
-  // search/zone/saved pick must be cleared for the fresh pin position.
+  // A pin move invalidates both the previous address and any pending GPS fix.
   const handleMarkerChange = useCallback(
     (pos: { lat: number; lng: number }) => {
-      const prevSource = pendingSourceRef.current
+      stopGps()
       pendingSourceRef.current = 'pin'
       setMarker(pos)
       setMapCenter(pos)
       setPendingSource('pin')
-      // clear search-persisted pending so reverse can update label
-      setPending((prev) => {
-        if (prev && (prevSource === 'search' || prevSource === 'zone' || prevSource === 'saved')) {
-          return null
-        }
-        return prev
-      })
+      setPending(null)
+      setReverseDetail(undefined)
       scheduleReverse(pos)
     },
-    [scheduleReverse],
+    [scheduleReverse, stopGps],
   )
 
   const handleSelectSearch = useCallback(
     (hit: GeocodeResult) => {
+      stopGps()
       // Explicit pick wins — drop any in-flight reverse from a prior pin move
       // so it can't overwrite this selection's label/detail.
       cancelReverse()
@@ -226,24 +260,34 @@ export function LocationPickerSheet({
       setQuery('')
       setResults([])
     },
-    [cancelReverse],
+    [cancelReverse, stopGps],
   )
 
-  const handleQuickPick = useCallback((zoneId: string) => {
-    const zone = ZONES_BY_ID[zoneId]
-    if (!zone) return
-    cancelReverse()
-    pendingSourceRef.current = 'zone'
-    const pos = { lat: zone.lat, lng: zone.lng }
-    setMarker(pos)
-    setMapCenter(pos)
-    setPending({ label: zone.name, detail: zone.area === 'kampus' ? 'Dalam Kampus' : 'Luar Kampus', lat: zone.lat, lng: zone.lng })
-    setPendingSource('zone')
-    setReverseDetail(zone.area === 'kampus' ? 'Dalam Kampus, Indralaya' : 'Luar Kampus, Indralaya')
-  }, [cancelReverse])
+  const handleQuickPick = useCallback(
+    (zoneId: string) => {
+      stopGps()
+      const zone = ZONES_BY_ID[zoneId]
+      if (!zone) return
+      cancelReverse()
+      pendingSourceRef.current = 'zone'
+      const pos = { lat: zone.lat, lng: zone.lng }
+      setMarker(pos)
+      setMapCenter(pos)
+      setPending({
+        label: zone.name,
+        detail: zone.area === 'kampus' ? 'Dalam Kampus' : 'Luar Kampus',
+        lat: zone.lat,
+        lng: zone.lng,
+      })
+      setPendingSource('zone')
+      setReverseDetail(zone.area === 'kampus' ? 'Dalam Kampus, Indralaya' : 'Luar Kampus, Indralaya')
+    },
+    [cancelReverse, stopGps],
+  )
 
   const handleSavedPick = useCallback(
     (savedId: string) => {
+      stopGps()
       const saved = places.find((p) => p.id === savedId)
       if (!saved) return
       cancelReverse()
@@ -261,7 +305,7 @@ export function LocationPickerSheet({
       setPendingSource('saved')
       setReverseDetail(saved.detail ?? zone?.name)
     },
-    [places, cancelReverse],
+    [places, cancelReverse, stopGps],
   )
 
   const handleGps = useCallback(() => {
@@ -271,9 +315,16 @@ export function LocationPickerSheet({
       return
     }
     setGpsState('loading')
+    const generation = ++gpsGeneration.current
     setGpsHint(null)
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (generation !== gpsGeneration.current) return
+        setGpsHint(
+          `Akurasi GPS ±${Math.round(pos.coords.accuracy)} m${pos.coords.accuracy > 50 ? ' · Sesuaikan pin jika perlu.' : ''}`,
+        )
+        setReverseDetail(undefined)
+        setQuery('')
         const next = { lat: pos.coords.latitude, lng: pos.coords.longitude }
         pendingSourceRef.current = 'gps'
         setMarker(next)
@@ -284,6 +335,7 @@ export function LocationPickerSheet({
         scheduleReverse(next)
       },
       (err) => {
+        if (generation !== gpsGeneration.current) return
         setGpsState('error')
         if (err.code === 1) setGpsHint('Izin lokasi ditolak — geser pin manual atau cari alamat.')
         else if (err.code === 2) setGpsHint('Lokasi tidak tersedia — coba lagi atau geser pin.')
@@ -306,11 +358,16 @@ export function LocationPickerSheet({
   // confirming would fall back to a stale reverseDetail or bare zone name.
   const reversePending = reverseLoading && (pendingSource === 'pin' || pendingSource === 'gps') && !pending
 
-  const canConfirm = Boolean(marker && nearest && !isFar && !reversePending)
+  const canConfirm = Boolean(
+    marker && nearest && !isFar && !reversePending && gpsState !== 'loading' && !query.trim(),
+  )
+  useEffect(() => {
+    if (marker && pendingSource !== 'pin') preview.current?.scrollIntoView({ block: 'nearest' })
+  }, [marker, pendingSource])
 
   const handleConfirm = useCallback(() => {
-    if (!marker || !nearest || isFar || reversePending) return
-    const label = pending?.label ?? reverseDetail ?? nearest.zone.name
+    if (!marker || !nearest || !canConfirm) return
+    const label = pending?.label ?? reverseDetail ?? `Pin dekat ${nearest.zone.name}`
     const detail = pending?.detail ?? reverseDetail
     const place: SelectedPlace = {
       label,
@@ -320,47 +377,68 @@ export function LocationPickerSheet({
       zoneId: nearest.zone.id,
       source: pendingSource,
     }
+    try {
+      sessionStorage.setItem(
+        recentKey,
+        JSON.stringify(
+          [place, ...recentPlaces().filter((p) => p.lat !== place.lat || p.lng !== place.lng)].slice(0, 5),
+        ),
+      )
+    } catch {
+      /* optional session history */
+    }
     onChange(place)
     onClose()
-  }, [marker, nearest, isFar, reversePending, pending, reverseDetail, pendingSource, onChange, onClose])
+  }, [marker, nearest, canConfirm, pending, reverseDetail, pendingSource, onChange, onClose])
 
   const addressCaption = reverseLoading
     ? 'Memuat alamat…'
-    : (pending?.detail ?? reverseDetail ?? (marker ? 'Geser pin untuk memilih lokasi' : 'Cari alamat atau geser pin'))
+    : (pending?.detail ??
+      reverseDetail ??
+      (marker ? 'Geser pin untuk memilih lokasi' : 'Cari alamat atau geser pin'))
 
   // Screen-reader announcements for the combobox result list.
   const showResults = Boolean(query.trim())
-  const resultCount = showResults && !searching ? results.length : 0
+  const resultCount = showResults ? results.length : 0
 
   return (
     <Modal
+      mobileFull
       open={open}
       onClose={onClose}
       title={title}
       size="lg"
       footer={
         <div className="space-y-2">
-          {nearest && !isFar && <p className="text-center text-xs" role="status">
-            Zona terdekat: <b>{nearest.zone.name}</b> · {Math.round(nearest.meters)} m
-            {nearest.meters > 150 && ' · Di luar titik tarif, konfirmasi harga.'}
-          </p>}
+          {nearest && !isFar && (
+            <p className="text-center text-xs" role="status">
+              Zona terdekat: <b>{nearest.zone.name}</b> · {Math.round(nearest.meters)} m
+              {nearest.meters > 150 && ' · Di luar titik tarif, konfirmasi harga.'}
+            </p>
+          )}
           <Button block disabled={!canConfirm} onClick={handleConfirm}>
             Gunakan lokasi ini
           </Button>
           {reversePending && (
-            <p className="text-center text-xs font-semibold text-neutral-400 dark:text-neutral-500" role="status">
+            <p
+              className="text-center text-xs font-semibold text-neutral-400 dark:text-neutral-500"
+              role="status"
+            >
               Tunggu alamat termuat…
             </p>
           )}
         </div>
       }
     >
-      <div className="space-y-4">
+      <div className="flex flex-col gap-3">
         {/* Search */}
-        <div className="space-y-2">
+        <div className="contents">
           <div className="relative">
-            <span aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-neutral-400">
-              🔍
+            <span
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-neutral-400"
+            >
+              <Search size={18} />
             </span>
             <label htmlFor="location-search" className="sr-only">
               Cari alamat, gedung, atau tempat
@@ -400,11 +478,18 @@ export function LocationPickerSheet({
 
           {/* Search states */}
           {showResults && (
-            <div id="location-search-results" className="rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-              {searching ? (
+            <div
+              id="location-search-results"
+              className="rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
+            >
+              {searching && !results.length ? (
                 <p className="px-3 py-3 text-xs text-neutral-400">Mencari…</p>
               ) : results.length > 0 ? (
-                <ul role="listbox" aria-label="Hasil pencarian alamat" className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                <ul
+                  role="listbox"
+                  aria-label="Hasil pencarian alamat"
+                  className="divide-y divide-neutral-100 dark:divide-neutral-800"
+                >
                   {results.map((hit, idx) => (
                     <li key={`${hit.label}-${idx}`} role="option" aria-selected="false">
                       <button
@@ -412,11 +497,17 @@ export function LocationPickerSheet({
                         onClick={() => handleSelectSearch(hit)}
                         className="flex w-full items-start gap-2 px-3 py-2.5 text-left hover:bg-neutral-50 dark:hover:bg-neutral-800"
                       >
-                        <span aria-hidden className="mt-0.5 text-neutral-400">📍</span>
+                        <span aria-hidden className="mt-0.5 text-neutral-400">
+                          📍
+                        </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-semibold text-neutral-900 dark:text-neutral-100">{hit.label}</span>
+                          <span className="block truncate text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                            {hit.label}
+                          </span>
                           {hit.detail && (
-                            <span className="block truncate text-xs text-neutral-500 dark:text-neutral-400">{hit.detail}</span>
+                            <span className="block truncate text-xs text-neutral-500 dark:text-neutral-400">
+                              {hit.detail}
+                            </span>
                           )}
                         </span>
                       </button>
@@ -424,16 +515,53 @@ export function LocationPickerSheet({
                   ))}
                 </ul>
               ) : searchOffline ? (
-                <p className="px-3 py-3 text-xs text-neutral-400" role="status">Tidak dapat mencari — periksa koneksi internetmu, atau geser pin manual 📍</p>
+                <p className="px-3 py-3 text-xs text-neutral-400" role="status">
+                  Tidak dapat mencari — periksa koneksi internetmu, atau geser pin manual 📍
+                </p>
               ) : (
-                <p className="px-3 py-3 text-xs text-neutral-400">Tidak ada hasil — coba kata kunci lain atau geser pin.</p>
+                <p className="px-3 py-3 text-xs text-neutral-400">
+                  Tidak ada hasil — coba kata kunci lain atau geser pin.
+                </p>
               )}
             </div>
           )}
 
           {/* Empty-query: saved + quick picks */}
           {!showResults && (
-            <div className="space-y-3">
+            <div className="order-last space-y-3">
+              {recent.length > 0 && (
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    Terakhir dipilih
+                    <button
+                      className="min-h-10 underline"
+                      onClick={() => {
+                        setRecent([])
+                        try {
+                          sessionStorage.removeItem(recentKey)
+                        } catch {
+                          /* session only */
+                        }
+                      }}
+                    >
+                      Bersihkan
+                    </button>
+                  </div>
+                  <div className="flex gap-2 overflow-x-auto">
+                    {recent.map((p) => (
+                      <Chip
+                        key={`${p.lat},${p.lng}`}
+                        size="sm"
+                        className="max-w-56 shrink-0"
+                        onClick={() => handleSelectSearch(p)}
+                      >
+                        {p.label}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {home && <Chip onClick={() => handleSelectSearch(home)}>Rumah · {home.label}</Chip>}
               {places.length > 0 && (
                 <div className="space-y-1.5">
                   <p className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
@@ -481,38 +609,57 @@ export function LocationPickerSheet({
           disabled={gpsState === 'loading'}
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:border-brand-400 hover:text-brand-600 disabled:opacity-60 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:border-brand-500/50"
         >
-          {gpsState === 'loading' ? 'Mencari lokasi…' : '📍 Gunakan lokasi saya'}
+          <LocateFixed size={17} />
+          {gpsState === 'loading' ? 'Mencari lokasi…' : 'Gunakan lokasi saya'}
         </button>
         {gpsHint && (
-          <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" role="status">
+          <p
+            className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
+            role="status"
+          >
             {gpsHint}
           </p>
         )}
 
-        <div className="space-y-2">
+        <div className="space-y-2" ref={preview}>
           <MapCanvas
             center={mapCenter}
             zoom={15}
             marker={marker}
             onMarkerChange={handleMarkerChange}
-            className="h-64 sm:h-72"
+            className="h-[34dvh] min-h-44 sm:h-64"
           />
           <p className="flex items-start gap-1.5 rounded-xl bg-neutral-50 px-3 py-2 text-xs font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
             <span aria-hidden>📍</span>
             <span className="min-w-0 flex-1 truncate">{addressCaption}</span>
-            {reverseLoading && <span className="size-3 animate-spin rounded-full border-2 border-neutral-300 border-t-brand-500" aria-hidden />}
+            {reverseLoading && (
+              <span
+                className="size-3 animate-spin rounded-full border-2 border-neutral-300 border-t-brand-500"
+                aria-hidden
+              />
+            )}
           </p>
         </div>
 
         {nearest && !isFar && (
-          <p className="rounded-xl bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300" aria-live="polite">
+          <p
+            className="rounded-xl bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300"
+            aria-live="polite"
+          >
             Titik dipilih: {marker?.lat.toFixed(5)}, {marker?.lng.toFixed(5)}
           </p>
         )}
 
         {nearest && isFar && (
-          <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-300" role="alert">
-            Lokasi di luar jangkauan (± {nearest.meters >= 10_000 ? `${Math.round(nearest.meters / 1000)} km` : `${Math.round(nearest.meters)} m`} dari {nearest.zone.name}) — geser pin ke sekitar Indralaya ya.
+          <p
+            className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-300"
+            role="alert"
+          >
+            Lokasi di luar jangkauan (±{' '}
+            {nearest.meters >= 10_000
+              ? `${Math.round(nearest.meters / 1000)} km`
+              : `${Math.round(nearest.meters)} m`}{' '}
+            dari {nearest.zone.name}) — geser pin ke sekitar Indralaya ya.
           </p>
         )}
       </div>

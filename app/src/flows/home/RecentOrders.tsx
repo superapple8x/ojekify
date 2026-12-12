@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { RepeatOrder } from '../orders/RepeatOrder'
 import { useOrders } from '../../hooks/useOrders'
 import { Card, ProviderAvatar, SkeletonProviderRow, Tag } from '../../components'
 import { formatIDR, formatTimeAgo } from '../../lib/format'
@@ -8,14 +9,17 @@ export function RecentOrders() {
   const { orders } = useOrders()
 
   const recent = orders ? [...orders].sort((a, b) => b.createdAt - a.createdAt).slice(0, 3) : null
-  if (recent?.length === 0) return <Card>
-    <h2 className="font-extrabold">Bagaimana cara memesan?</h2>
-    <ol className="mt-3 list-inside list-decimal space-y-2 text-sm">
-      <li>Pilih layanan dan dua lokasi.</li>
-      <li>Periksa biaya lalu siapkan pesan.</li>
-      <li>Kirim di WhatsApp dan simpan pesanan di sini.</li>
-    </ol>
-  </Card>
+  if (recent?.length === 0)
+    return (
+      <Card>
+        <h2 className="font-extrabold">Bagaimana cara memesan?</h2>
+        <ol className="mt-3 list-inside list-decimal space-y-2 text-sm">
+          <li>Pilih layanan dan dua lokasi.</li>
+          <li>Periksa biaya lalu siapkan pesan.</li>
+          <li>Kirim di WhatsApp dan simpan pesanan di sini.</li>
+        </ol>
+      </Card>
+    )
 
   return (
     <Card padding="none" className="overflow-hidden">
@@ -77,6 +81,9 @@ export function RecentOrders() {
                       {meta.label}
                     </Tag>
                   </span>
+                </div>
+                <div className="px-5">
+                  <RepeatOrder order={order} />
                 </div>
               </li>
             )

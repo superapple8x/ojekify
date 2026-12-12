@@ -82,12 +82,13 @@ export function computeQuote(provider: Provider, request: QuoteRequest): Quote {
     throw new Error(`${provider.name} tidak melayani ${service}`)
   }
 
-  const km = distanceKm(request.pickup ?? pickup, request.dropoff ?? dropoff)
+  const road = Number.isFinite(request.roadKm) && (request.roadKm ?? 0) > 0
+  const km = road ? request.roadKm! : distanceKm(request.pickup ?? pickup, request.dropoff ?? dropoff)
   const fixed = kuy ? kuyRoute(pickup, dropoff, request) : undefined
   const lines: ReceiptLine[] = [
     {
       kind: 'base',
-      label: fixed ? 'Tarif poster Kuy Jek' : 'Simulasi jarak lurus',
+      label: fixed ? 'Tarif poster Kuy Jek' : road ? 'Simulasi jarak jalan' : 'Simulasi jarak lurus',
       amount: fixed ?? baseFare(bands, km),
     },
   ]

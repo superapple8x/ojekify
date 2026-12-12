@@ -44,14 +44,16 @@ function initialsOf(name: string): string {
     .join('')
 }
 
-export function ProviderAvatar({
-  name,
-  emoji,
-  seed,
-  size = 'md',
-  className,
-}: ProviderAvatarProps) {
+export function ProviderAvatar({ name, emoji, seed, size = 'md', className }: ProviderAvatarProps) {
   const gradient = GRADIENTS[hashSeed(seed ?? name) % GRADIENTS.length]
+  if (seed === 'kuy-jek' || name === 'Kuy Jek')
+    return (
+      <img
+        alt={name}
+        src="/kuy-jek.webp"
+        className={cn('shrink-0 rounded-full object-cover ring-2 ring-white', sizeClasses[size], className)}
+      />
+    )
 
   return (
     <span
