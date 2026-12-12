@@ -9,6 +9,7 @@ import { ReceiptModal } from './ReceiptModal'
 import { ProviderSheet } from './ProviderSheet'
 import { FavoriteButton } from '../../components/FavoriteButton'
 import { useFavorites } from '../../hooks/useFavorites'
+import { summarizeOrder } from '../../lib/orderDetails'
 
 const sorts = ['Termurah', 'Tercepat', 'Rating'] as const
 type Sort = (typeof sorts)[number]
@@ -79,13 +80,7 @@ export function ResultsView({
     pickupPlace: pickup,
     dropoffPlace: dropoff,
   }
-  const details = [
-    extras.topupAmount && `Nominal top-up ${formatIDR(extras.topupAmount)}`,
-    extras.extraStores && `Mampir ${extras.extraStores} toko tambahan`,
-    draft.raining && 'Sedang hujan',
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const { purchase } = summarizeOrder(draft.service, extras, draft.info)
   return (
     <section id={embedded ? undefined : 'hasil'} className="min-w-0 space-y-4" aria-label="Perbandingan">
       <h2 className="text-xl font-extrabold" aria-live="polite">
@@ -163,6 +158,11 @@ export function ResultsView({
                 </div>
                 <FavoriteButton provider={p} />
               </div>
+              {purchase > 0 && (
+                <p className="mt-3 rounded-lg bg-brand-50 p-2 text-sm font-bold text-brand-900">
+                  Termasuk {draft.service === 'food' ? 'makanan' : 'top-up'}: {formatIDR(purchase + q.total)}
+                </p>
+              )}
               <p className="mt-3 text-xs font-medium">
                 {q.lines[0].label} · {q.lines.length - 1} biaya tambahan
               </p>
@@ -209,7 +209,8 @@ export function ResultsView({
           paymentLabel={draft.cashless ? 'Non-tunai' : 'Tunai'}
           errandLabel={ERRAND_KINDS.find((k) => k.id === extras.errandKind)?.label}
           itemCount={extras.itemCount}
-          details={details}
+          info={draft.info}
+          raining={draft.raining}
           extras={extras}
           onClose={() => setProviderId('')}
           onShowReceipt={() => setReceipt(true)}

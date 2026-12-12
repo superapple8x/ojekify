@@ -2,6 +2,7 @@ import { DEFAULT_PRINT_DRAFT } from '../../api'
 import type { BindingId, PaperSizeId, PaperWeightId, PrintColorMode, SelectedPlace } from '../../api'
 
 export interface PrintUpload {
+  range: string
   name: string
   sizeBytes: number
   pageCount: number
@@ -10,7 +11,9 @@ export interface PrintUpload {
 }
 
 export interface PrintDraft {
-  file: PrintUpload | null
+  files: PrintUpload[]
+  copies: number
+  duplex: boolean
   colorMode: PrintColorMode
   /** Halaman 1..mixedBwEnd dicetak hitam putih, sisanya warna (mode campuran). */
   mixedBwEnd: number
@@ -24,7 +27,9 @@ export interface PrintDraft {
 }
 
 export const EMPTY_PRINT_DRAFT: PrintDraft = {
-  file: null,
+  files: [],
+  copies: 1,
+  duplex: false,
   ...DEFAULT_PRINT_DRAFT,
   mixedBwEnd: 0,
   customerName: '',

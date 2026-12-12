@@ -23,6 +23,8 @@ export function normalizeExtras(service: ServiceId, extras: ServiceExtras = {}):
   }
   if (service !== 'jasa') return {}
   const errandKind = extras.errandKind ?? 'other'
+  if (errandKind === 'gas' || errandKind === 'galon')
+    return { errandKind, purchaseNew: !!extras.purchaseNew, extraStores: extras.extraStores ?? 0 }
   return errandKind === 'topup'
     ? { errandKind, topupAmount: extras.topupAmount ?? 50_000 }
     : { errandKind, extraStores: extras.extraStores ?? 0 }
@@ -111,7 +113,8 @@ export function computeQuote(provider: Provider, request: QuoteRequest): Quote {
   if (conditions.hour >= from || conditions.hour < until) {
     addCas('Cas Malam', fee, `${from}.00–0${until}.00 WIB`)
   }
-  if (kuy && (extras.errandKind === 'galon' || extras.errandKind === 'gas')) addCas('Isi ulang', 3000)
+  if (kuy && !extras.purchaseNew && (extras.errandKind === 'galon' || extras.errandKind === 'gas'))
+    addCas('Isi ulang', 3000)
 
   const itemCount = extras?.itemCount ?? 0
   if (provider.cas.itemFee) {

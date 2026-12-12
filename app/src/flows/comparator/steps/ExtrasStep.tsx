@@ -18,9 +18,7 @@ function Hint({ children }: { children: React.ReactNode }) {
 }
 
 export function ExtrasStep({ service, extras, onChange }: ExtrasStepProps) {
-  if (service === 'food' || service === 'send') {
-    const label = service === 'food' ? 'Berapa porsi?' : 'Berapa barang/bingkisan?'
-    const unit = service === 'food' ? 'porsi' : 'barang'
+  if (service === 'send') {
     const value = extras.itemCount ?? 1
     return (
       <div className="space-y-5">
@@ -28,14 +26,12 @@ export function ExtrasStep({ service, extras, onChange }: ExtrasStepProps) {
           min={1}
           max={20}
           step={1}
-          label={label}
+          label="Berapa barang/bingkisan?"
           value={value}
-          format={(v) => `${v} ${unit}`}
+          format={(v) => `${v} barang`}
           onChange={(v) => onChange({ ...extras, itemCount: v })}
         />
-        <Hint>
-          Beberapa jasa menambah biaya mulai 5 item. Periksa rincian ongkir.
-        </Hint>
+        <Hint>Beberapa jasa menambah biaya mulai 5 item. Periksa rincian ongkir.</Hint>
       </div>
     )
   }
@@ -54,7 +50,7 @@ export function ExtrasStep({ service, extras, onChange }: ExtrasStepProps) {
               key={err.id}
               icon={err.emoji}
               selected={kind === err.id}
-              onClick={() => onChange({ ...extras, errandKind: err.id as ErrandKind })}
+              onClick={() => onChange(err.id === kind ? extras : { errandKind: err.id as ErrandKind })}
             >
               {err.label}
             </Chip>
@@ -79,7 +75,7 @@ export function ExtrasStep({ service, extras, onChange }: ExtrasStepProps) {
           min={0}
           max={6}
           step={1}
-          label="Mampir ke berapa tempat?"
+          label="Jumlah toko tambahan"
           value={extraStores}
           format={(v) => (v === 0 ? 'Tidak ada' : `${v} tempat`)}
           onChange={(v) => onChange({ ...extras, extraStores: v })}
@@ -87,13 +83,13 @@ export function ExtrasStep({ service, extras, onChange }: ExtrasStepProps) {
       )}
 
       <Hint>
-        {kind === 'topup'
-          ? 'Biaya top-up berjenjang: makin besar nominal, makin besar cas-nya — beda per provider.'
-          : (
-              <>
-                Setiap tempat singgah menambah <b>Cas Mampir</b> Rp 1.000–2.000 tergantung provider.
-              </>
-            )}
+        {kind === 'topup' ? (
+          'Biaya top-up berjenjang: makin besar nominal, makin besar cas-nya — beda per provider.'
+        ) : (
+          <>
+            Setiap tempat singgah menambah <b>Cas Mampir</b> Rp 1.000–2.000 tergantung provider.
+          </>
+        )}
       </Hint>
     </div>
   )

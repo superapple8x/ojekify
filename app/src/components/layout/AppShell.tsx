@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { House, Compass, ReceiptText, UserRound } from 'lucide-react'
 import { Navbar } from './Navbar'
+import { AppStatus } from './AppStatus'
 import { Footer } from './Footer'
 import { ToastStack } from '../ToastStack'
 import { useAppToasts } from '../../hooks/useAppToasts'
@@ -17,6 +18,7 @@ export function AppShell() {
         Lewati ke konten
       </a>
       <Navbar />
+      <AppStatus />
       <div className="bg-amber-50 px-4 py-2 text-center text-xs font-medium text-amber-950">
         Uji coba · Tarif belum diverifikasi. Rating, respons dan penyedia selain Kuy Jek adalah simulasi.
       </div>

@@ -109,6 +109,7 @@ export interface PriceConditions {
 }
 
 export interface ServiceExtras {
+  purchaseNew?: boolean
   itemCount?: number
   extraStores?: number
   topupAmount?: number
@@ -237,8 +238,27 @@ export interface DisputeSubmissionInput {
 export type OrderStatus = 'pending' | 'proses' | 'selesai' | 'dibatalkan'
 
 export type RepeatRequest =
-  | {service: Exclude<ServiceId,'print'>; pickup:SelectedPlace; dropoff:SelectedPlace; extras:ServiceExtras}
-  | {service:'print'; dropoff:SelectedPlace; paper:PaperSizeId; weight:PaperWeightId; binding:BindingId; colorMode: PrintColorMode; mixedBwEnd:number}
+  | {
+      service: Exclude<ServiceId, 'print'>
+      pickup: SelectedPlace
+      dropoff: SelectedPlace
+      extras: ServiceExtras
+      info?: Pick<
+        import('../lib/orderDetails').OrderDetails,
+        'restaurant' | 'menu' | 'size' | 'fragile' | 'units' | 'container'
+      >
+    }
+  | {
+      service: 'print'
+      dropoff: SelectedPlace
+      paper: PaperSizeId
+      weight: PaperWeightId
+      binding: BindingId
+      colorMode: PrintColorMode
+      mixedBwEnd: number
+      copies?: number
+      duplex?: boolean
+    }
 
 export interface OrderItem {
   repeat?: RepeatRequest
@@ -268,10 +288,7 @@ export interface PlaceOrderInput {
   waUrl: string
 }
 
-export type NotificationKind =
-  | 'order-confirmed'
-  | 'review-hook'
-  | 'dispute-logged'
+export type NotificationKind = 'order-confirmed' | 'review-hook' | 'dispute-logged'
 
 export interface AppNotification {
   id: string

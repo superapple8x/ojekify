@@ -22,6 +22,8 @@ export type WaMessageInput = {
   customerName?: string
   itemCount?: number
   notes?: string
+  orderDetails?: string
+  purchase?: number
 }
 
 export function formatPlaceWithMapsLink(place: SelectedPlace): string {
@@ -50,20 +52,15 @@ function fieldValue(field: WaFieldId, input: WaMessageInput): string | undefined
 }
 
 function fareSummary(quote: Quote): string {
-  if (quote.lines.length <= 1) {
-    return `*Estimasi ongkir PilihJek (mohon konfirmasi):* ${formatIDR(quote.total)}`
-  }
   const breakdown = quote.lines
-    .map((line) => `${line.label}: ${formatIDR(line.amount)}`)
-    .join(', ')
-  return `*Estimasi ongkir PilihJek (mohon konfirmasi):* ${formatIDR(quote.total)}\n(${breakdown})`
+    .map((line) => `${line.label}: ${formatIDR(line.amount)}${line.detail ? ` (${line.detail})` : ''}`)
+    .join('\n')
+  return `${breakdown}\n*Estimasi ongkir PilihJek (mohon konfirmasi):* ${formatIDR(quote.total)}`
 }
 
 export function buildWaMessage(input: WaMessageInput): string {
   const template: WaTemplate = input.provider.waTemplate
-  const glue = template.separator.includes(' ')
-    ? template.separator
-    : `${template.separator} `
+  const glue = template.separator.includes(' ') ? template.separator : `${template.separator} `
 
   const parts: string[] = []
   if (template.needsName && input.customerName?.trim()) {
@@ -74,18 +71,22 @@ export function buildWaMessage(input: WaMessageInput): string {
     if (value) parts.push(`${WA_FIELD_LABELS[field]}: ${value}`)
   }
 
-  for (const field of ['items','notes'] as const) {
+  for (const field of ['items', 'notes'] as const) {
     const value = fieldValue(field, input)
     if (value && !template.fields.includes(field)) parts.push(`${WA_FIELD_LABELS[field]}: ${value}`)
   }
   let message = template.greeting
   if (parts.length > 0) {
-    message = message ? `${message}\n${parts.join(glue)}` : parts.join(glue)
+    const fields = parts.join(input.pickupPlace || input.dropoffPlace ? '\n' : glue)
+    message = message ? `${message}\n${fields}` : fields
   }
 
+  if (input.orderDetails) message += `\n\n*Detail pesanan*\n${input.orderDetails}`
   if (template.includeFareSummary && input.quote) {
     message = `${message}\n\n${fareSummary(input.quote)}`
   }
+  if (input.quote && input.purchase)
+    message += `\n*Estimasi total termasuk ongkir:* ${formatIDR(input.purchase + input.quote.total)}`
 
   return message.trim()
 }

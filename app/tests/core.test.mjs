@@ -17,6 +17,71 @@ const route = {
   conditions: { hour: 12, payment: 'cash', raining: false },
 }
 const quote = (overrides) => computeQuote(kuy, { ...route, ...overrides })
+const { summarizeOrder } = await vite.ssrLoadModule('/src/lib/orderDetails.ts')
+const { buildWaMessage } = await vite.ssrLoadModule('/src/lib/waMessage.ts')
+const { selectedPages, estimatePrintJob } = await vite.ssrLoadModule('/src/api/print.ts')
+const { readWeather } = await vite.ssrLoadModule('/src/lib/weather.ts')
+
+test('scheduled pickups use WIB for night fees and reject past requests', () => {
+  const scheduled = '2026-12-10T23:00'
+  const now = Date.parse('2026-12-10T15:59Z')
+  const ride = summarizeOrder('ride', {}, { scheduled }, now)
+  assert.equal(ride.hour, 23)
+  assert.ok(quote({ conditions: { ...route.conditions, hour: ride.hour } }).total > quote({}).total)
+  assert.ok(summarizeOrder('ride', {}, { scheduled }, now + 60000).error)
+})
+
+test('WhatsApp food totals require all menu prices and exclude other services', () => {
+  const menu = [
+    { name: 'Nasi', quantity: 2, price: '15000' },
+    { name: 'Teh', quantity: 1, price: '' },
+  ]
+  const info = { restaurant: 'Warung', menu, account: '081234567890' }
+  assert.equal(summarizeOrder('food', {}, info).purchase, 0)
+  menu[1].price = '5000'
+  const { text, purchase } = summarizeOrder('food', {}, info)
+  assert.equal(purchase, 35000)
+  const fare = quote({ service: 'food', extras: { itemCount: 3 } })
+  const message = buildWaMessage({ provider: kuy, quote: fare, purchase, orderDetails: text })
+  assert.match(message, /2 × Nasi/)
+  assert.ok(message.endsWith((fare.total + purchase).toLocaleString('id-ID')))
+  assert.doesNotMatch(message, /081234567890/)
+})
+
+test('package and wallet contact checks, refill versus new container', () => {
+  const info = { recipient: 'Ani', contents: 'Buku', phone: '123' }
+  assert.ok(summarizeOrder('send', {}, info).error)
+  assert.equal(summarizeOrder('send', {}, { ...info, phone: '+62 812-3456-7890' }).error, '')
+  assert.ok(summarizeOrder('jasa', { errandKind: 'topup' }, { wallet: 'OVO' }).error)
+  const gas = (purchaseNew) => quote({ service: 'jasa', extras: { errandKind: 'gas', purchaseNew } }).total
+  assert.equal(gas(false) - gas(true), 3000)
+})
+
+test('PDF selection validates ranges; copies multiply print and binding but not delivery', () => {
+  assert.equal(selectedPages('', 10), 10)
+  assert.equal(selectedPages('1-3, 5, 8-10', 10), 7)
+  for (const range of ['0', '2-1', '1,1', '1-3,3-4', '11', '3,', '1.5'])
+    assert.equal(selectedPages(range, 10), null)
+  const estimate = estimatePrintJob({
+    pageCount: 7,
+    documents: 2,
+    copies: 3,
+    binding: 'staples',
+    colorMode: 'mixed',
+    mixedBwEnd: 5,
+  })
+  assert.equal(estimate.printCost, 19500)
+  assert.equal(estimate.finishingCost, 6000)
+  assert.equal(estimate.total, 33500)
+})
+
+test('campus weather rejects stale and malformed readings and recognizes drizzle', () => {
+  const sample = { time: 10000, precipitation: 0, weather_code: 51 }
+  assert.equal(readWeather(sample, 10000000).rain, true)
+  assert.equal(readWeather({ ...sample, weather_code: 0 }, 10000000).rain, false)
+  assert.throws(() => readWeather(sample, 12000000))
+  assert.throws(() => readWeather({ ...sample, precipitation: null }, 10000000))
+})
 
 test('Kuy poster rates override distance only on supported routes', () => {
   assert.equal(quote({}).total, 7000)

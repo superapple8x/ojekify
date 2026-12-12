@@ -45,7 +45,9 @@ export function WhatsAppActions({ message, phone, order }: Props) {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs">Jika disimpan, rute dan pengaturan pesanan tersimpan di perangkat ini untuk pemesanan ulang.</p>
+      <p className="text-xs">
+        Riwayat menyimpan rute, menu dan pengaturan di perangkat ini. Perubahan teks tidak mengubah estimasi.
+      </p>
       <label className="block text-sm font-bold">
         Periksa dan edit pesan
         <textarea
@@ -60,6 +62,19 @@ export function WhatsAppActions({ message, phone, order }: Props) {
           className="mt-2 w-full rounded-xl border border-neutral-300 p-3 text-sm font-normal dark:border-neutral-700"
         />
       </label>
+      {text !== message && (
+        <button
+          className="min-h-10 text-sm font-bold underline"
+          disabled={saving}
+          onClick={() => {
+            setText(message)
+            setOpened(false)
+            setFeedback('')
+          }}
+        >
+          Pulihkan pesan otomatis
+        </button>
+      )}
       {!phone && (
         <p className="text-xs">Nomor belum terverifikasi. Pilih sendiri kontak yang benar di WhatsApp.</p>
       )}

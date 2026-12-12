@@ -92,7 +92,11 @@ Rincian ini **ikut tertulis di pesan WhatsApp**, jadi kamu dan admin sudah sepak
 
 Setiap jasa punya aturan format chat sendiri (ada yang pakai tanda `-`, ada yang pakai `|`, ada yang wajib mencantumkan nama). PilihJek otomatis menyusun pesan sesuai format jasa yang kamu pilih, lengkap dengan **link Google Maps** lokasi jemput/antar dan ringkasan harga.
 
-Periksa dan edit pesan, tekan **Buka WhatsApp**, lalu pilih kontak bila nomor belum dikonfigurasi. Kembali ke aplikasi setelah mengirim untuk menyimpan pesanan.
+Isi detail sesuai layanan: jadwal jemput (WIB), menu dan jumlah porsi, penerima paket, daftar belanja, galon, gas atau top-up. Harga menu bersifat opsional; subtotal makanan dihitung jika semua harga terisi. Jadwal adalah permintaan yang harus dikonfirmasi admin.
+
+Cuaca kampus menggunakan estimasi Open-Meteo di titik tetap UNSRI Indralaya. Tekan **Terapkan cuaca kampus** untuk memperbarui simulasi atau atur hujan sendiri. Untuk jemputan terjadwal, gunakan pengaturan manual.
+
+Periksa dan edit pesan, tekan **Buka WhatsApp**, lalu pilih kontak bila nomor belum dikonfigurasi. Kembali ke aplikasi setelah mengirim untuk menyimpan pesanan. Edit teks tidak mengubah perhitungan. Draf di tab bisa memuat kontak penerima; pilih **Atur ulang** untuk membersihkannya. Riwayat dapat menyimpan menu, tetapi harga makanan, nomor tujuan dan jadwal perlu diisi ulang.
 
 ![Pratinjau pesan WhatsApp otomatis](docs/screenshots/09-wa-preview.png)
 
@@ -102,7 +106,7 @@ Periksa dan edit pesan, tekan **Buka WhatsApp**, lalu pilih kontak bila nomor be
 
 Butuh nge-print tugas atau skripsi tanpa keluar kost? Gunakan fitur **Cetak & Antar**:
 
-- **Upload file PDF** — pratinjau di perangkat lalu unggah untuk menghitung halaman otomatis (maksimal 10 MB, 1–500 halaman, tanpa kata sandi).
+- **Upload hingga 5 PDF** — pratinjau di perangkat lalu unggah untuk menghitung halaman otomatis (maksimal 10 MB, 1–500 halaman per file, tanpa kata sandi). Pilih halaman per PDF (contoh `1-3, 5`), 1–50 salinan dan satu sisi atau bolak-balik. Tarif per sisi tercetak, jilid per dokumen per salinan.
 - Pilih **warna** (hitam putih, full warna, atau campuran), **ukuran kertas** (A4/F4/A3), dan **jilid** (staples, lakban, spiral).
 - Rincian biaya **cetak, jilid, ongkir, dan cas tunggu** ditampilkan terpisah lalu dijumlahkan dengan jelas.
 - Dokumen diunggah ke server. Siapa pun yang memiliki tautan dapat mengunduh selama 24 jam sejak unggahan.
@@ -216,6 +220,10 @@ Saat ini zona yang didukung mencakup area kampus dan sekitarnya (seperti Pasar P
 Laporan dari halaman **Pesanan** disimpan di perangkat ini dan tidak mengubah reputasi publik.
 
 ---
+
+## Pasang di perangkat
+
+Pada build produksi melalui HTTPS atau localhost, buka sekali saat online. Gunakan **Pasang PilihJek** bila tersedia atau menu browser → Tambahkan ke Layar Utama. Setelah aplikasi tersimpan, zona kampus, perbandingan tarif garis lurus dan riwayat lokal tersedia luring. Peta, rute jalan, cuaca, PDF dan WhatsApp memerlukan koneksi. Service worker hanya menyimpan aset aplikasi, bukan respons API atau dokumen.
 
 ## Menjalankan aplikasi dan server PDF
 

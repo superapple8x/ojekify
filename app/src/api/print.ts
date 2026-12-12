@@ -1,10 +1,4 @@
-import type {
-  BindingId,
-  PaperSizeId,
-  PaperWeightId,
-  PrintColorMode,
-  Zone,
-} from './types'
+import type { BindingId, PaperSizeId, PaperWeightId, PrintColorMode, Zone } from './types'
 
 /**
  * Mock "fotokopian mitra" untuk order Cetak & Antar.
@@ -49,6 +43,23 @@ export interface PrintJobEstimate {
   total: number
 }
 
+/** Empty means all pages. Require ascending non-overlapping ranges in PDF order. */
+export function selectedPages(range: string, pages: number): number | null {
+  if (!range.trim()) return pages
+  let last = 0
+  let count = 0
+  for (const segment of range.split(',')) {
+    const match = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(segment.trim())
+    if (!match) return null
+    const from = Number(match[1]),
+      to = Number(match[2] ?? match[1])
+    if (from <= last || to < from || to > pages) return null
+    count += to - from + 1
+    last = to
+  }
+  return count
+}
+
 /**
  * Split-cost estimator: biaya cetak (halaman × tarif) + jilid
  * dipisah dari ongkir + cas print, lalu dijumlah jadi total.
@@ -59,18 +70,22 @@ export function estimatePrintJob(
     mixedBwEnd: number
     binding: BindingId
     pageCount: number
+    copies?: number
+    documents?: number
   },
   zone: Zone | undefined,
 ): PrintJobEstimate {
-  const bwPages =
+  const copies = draft.copies ?? 1
+  const monoPerSet =
     draft.colorMode === 'bw'
       ? draft.pageCount
       : draft.colorMode === 'mixed'
         ? Math.min(Math.max(draft.mixedBwEnd, 0), draft.pageCount)
         : 0
-  const colorPages = draft.pageCount - bwPages
+  const bwPages = monoPerSet * copies
+  const colorPages = (draft.pageCount - monoPerSet) * copies
   const printCost = bwPages * PRINT_RATES.bw + colorPages * PRINT_RATES.color
-  const finishingCost = BINDINGS_BY_ID[draft.binding].price
+  const finishingCost = BINDINGS_BY_ID[draft.binding].price * copies * (draft.documents ?? 1)
   const deliveryFee = estimatePrintDeliveryFee(zone)
   return {
     bwPages,
@@ -115,16 +130,36 @@ export const PAPER_WEIGHTS: { id: PaperWeightId; label: string }[] = [
   { id: '80', label: 'HVS 80 gr' },
 ]
 
-export const BINDINGS: { id: BindingId; emoji: string; label: string; description: string; price: number }[] = [
-  { id: 'none', emoji: '📎', label: 'Tidak ada (klip kertas)', description: 'Langsung diantar, disatukan paperclip.', price: 0 },
-  { id: 'staples', emoji: '🖇️', label: 'Staples', description: 'Dijepret rapi di pojok kiri.', price: 1_000 },
-  { id: 'tape', emoji: '📦', label: 'Jilid Lakban', description: 'Standar skripsi/laporan.', price: 5_000 },
-  { id: 'spiral', emoji: '🌀', label: 'Jilid Spiral', description: 'Bisa dibuka rata, cocok dokumen sering dibaca.', price: 15_000 },
-]
+export const BINDINGS: { id: BindingId; emoji: string; label: string; description: string; price: number }[] =
+  [
+    {
+      id: 'none',
+      emoji: '📎',
+      label: 'Tidak ada (klip kertas)',
+      description: 'Langsung diantar, disatukan paperclip.',
+      price: 0,
+    },
+    {
+      id: 'staples',
+      emoji: '🖇️',
+      label: 'Staples',
+      description: 'Dijepret rapi di pojok kiri.',
+      price: 1_000,
+    },
+    { id: 'tape', emoji: '📦', label: 'Jilid Lakban', description: 'Standar skripsi/laporan.', price: 5_000 },
+    {
+      id: 'spiral',
+      emoji: '🌀',
+      label: 'Jilid Spiral',
+      description: 'Bisa dibuka rata, cocok dokumen sering dibaca.',
+      price: 15_000,
+    },
+  ]
 
-export const BINDINGS_BY_ID = Object.fromEntries(
-  BINDINGS.map((binding) => [binding.id, binding]),
-) as Record<BindingId, (typeof BINDINGS)[number]>
+export const BINDINGS_BY_ID = Object.fromEntries(BINDINGS.map((binding) => [binding.id, binding])) as Record<
+  BindingId,
+  (typeof BINDINGS)[number]
+>
 
 export const DEFAULT_PRINT_DRAFT = {
   colorMode: 'bw' as PrintColorMode,

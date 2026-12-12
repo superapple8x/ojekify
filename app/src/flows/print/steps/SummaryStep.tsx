@@ -14,9 +14,12 @@ import { formatIDR } from '../../../lib/format'
 import { LocationPicker } from '../../../components'
 import { WhatsAppActions } from '../../orders/WhatsAppActions'
 import { readPreferences } from '../../../lib/preferences'
+import { selectedPages } from '../../../api/print'
 
 export interface SummaryStepProps {
-  file: PrintUpload
+  files: PrintUpload[]
+  copies: number
+  duplex: boolean
   pageCount: number
   colorMode: 'bw' | 'color' | 'mixed'
   mixedBwEnd: number
@@ -29,7 +32,9 @@ export interface SummaryStepProps {
 }
 
 export function SummaryStep({
-  file,
+  files,
+  copies,
+  duplex,
   pageCount,
   colorMode,
   mixedBwEnd,
@@ -40,13 +45,16 @@ export function SummaryStep({
   deliverTo,
   onChange,
 }: SummaryStepProps) {
-  const [expired, setExpired] = useState(file.expires <= Date.now())
+  const expires = Math.min(...files.map((f) => f.expires))
+  const [expired, setExpired] = useState(expires <= Date.now())
+  const sheets =
+    files.reduce((n, f) => n + Math.ceil((selectedPages(f.range, f.pageCount) ?? 0) / (duplex ? 2 : 1)), 0) *
+    copies
   const [notes] = useState(() => readPreferences().instructions)
   useEffect(() => {
-    const timer = setTimeout(() => setExpired(true), Math.max(0, file.expires - Date.now()))
+    const timer = setTimeout(() => setExpired(true), Math.max(0, expires - Date.now()))
     return () => clearTimeout(timer)
-  }, [file.expires])
-  const fileLink = expired ? '' : file.link
+  }, [expires])
   const deliverToZone = deliverTo ? ZONES_BY_ID[deliverTo.zoneId] : undefined
   const deliverToZoneUnknown = Boolean(deliverTo && !deliverToZone)
   const deliverToLabel = deliverTo?.label ?? deliverToZone?.name ?? ''
@@ -54,8 +62,12 @@ export function SummaryStep({
     ? `${deliverTo.label}${deliverTo.detail ? ` (${deliverTo.detail})` : ''}`
     : (deliverToZone?.name ?? '')
   const estimate = useMemo(
-    () => estimatePrintJob({ colorMode, mixedBwEnd, binding, pageCount }, deliverToZone),
-    [colorMode, mixedBwEnd, binding, pageCount, deliverToZone],
+    () =>
+      estimatePrintJob(
+        { colorMode, mixedBwEnd, binding, pageCount, copies, documents: files.length },
+        deliverToZone,
+      ),
+    [colorMode, mixedBwEnd, binding, pageCount, deliverToZone, copies, files.length],
   )
 
   const paperLabel = PAPER_SIZES.find((size) => size.id === paper)?.label ?? paper
@@ -67,22 +79,23 @@ export function SummaryStep({
     colorMode === 'bw'
       ? 'Semua halaman hitam putih'
       : colorMode === 'color'
-        ? `Semua halaman (${estimate.colorPages} warna)`
-        : `Halaman 1-${estimate.bwPages} (Hitam Putih), Halaman ${estimate.bwPages + 1}-${pageCount} (Warna)`
+        ? `Semua halaman terpilih berwarna (${pageCount} per set)`
+        : `Per set sesuai urutan halaman terpilih: 1–${mixedBwEnd} hitam putih, ${mixedBwEnd + 1}–${pageCount} warna`
 
   const message = useMemo(() => {
-    if (!customerName.trim() || !deliverTo || deliverToZoneUnknown || !fileLink) return ''
+    if (!customerName.trim() || !deliverTo || deliverToZoneUnknown || expired) return ''
     return buildPrintWaMessage({
       customerName: customerName.trim(),
       deliverToName: deliverToRichName || deliverToLabel || deliverToZone?.name || '',
       deliverToPlace: deliverTo,
-      fileName: file.name,
+      files,
+      copies,
+      duplex,
       pageCount,
       paperLabel,
       weightLabel,
       colorLabel,
       finishingLabel,
-      fileLink,
       printCost: estimate.printCost + estimate.finishingCost,
       deliveryFee: estimate.deliveryFee.total,
       total: estimate.total,
@@ -94,8 +107,10 @@ export function SummaryStep({
     deliverToRichName,
     deliverToLabel,
     deliverToZone,
-    fileLink,
-    file.name,
+    expired,
+    files,
+    copies,
+    duplex,
     pageCount,
     paperLabel,
     weightLabel,
@@ -110,6 +125,19 @@ export function SummaryStep({
         <p className="text-xs font-bold text-neutral-600 uppercase tracking-wide dark:text-neutral-300">
           🧾 Estimasi biaya
         </p>
+        <div className="my-3 space-y-1 text-sm">
+          {files.map((f, i) => (
+            <p key={f.link} className="break-all">
+              {i + 1}. {f.name} · {f.range.trim() || 'Semua halaman'}
+            </p>
+          ))}
+          <p>
+            {copies} salinan tiap PDF · {duplex ? 'Bolak-balik' : 'Satu sisi'} · {sheets} lembar
+          </p>
+          <p>
+            {paperLabel} · {weightLabel} · {colorLabel}
+          </p>
+        </div>
         <div className="mt-3 space-y-2 text-sm">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-neutral-600 dark:text-neutral-300">
@@ -120,7 +148,7 @@ export function SummaryStep({
           </div>
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-neutral-600 dark:text-neutral-300">
-              {finishingEmoji} {finishingLabel}
+              {finishingEmoji} {finishingLabel} × {files.length * copies}
             </span>
             <span className="font-bold tabular-nums">{formatIDR(estimate.finishingCost)}</span>
           </div>
@@ -193,8 +221,8 @@ export function SummaryStep({
         <p role="alert">Tautan kedaluwarsa. Kembali ke File dan unggah ulang.</p>
       ) : (
         <p className="text-sm">
-          Tautan berlaku hingga {new Date(file.expires).toLocaleString('id-ID')}. Hanya bagikan ke fotokopian
-          yang dituju.
+          Tautan pertama kedaluwarsa pada {new Date(expires).toLocaleString('id-ID')}. Hanya bagikan ke
+          fotokopian yang dituju.
         </p>
       )}
       {message && (
@@ -211,7 +239,17 @@ export function SummaryStep({
             dropoffName: deliverToLabel,
             total: estimate.total,
             repeat: deliverTo
-              ? { service: 'print', dropoff: deliverTo, paper, weight, binding, colorMode, mixedBwEnd }
+              ? {
+                  service: 'print',
+                  dropoff: deliverTo,
+                  paper,
+                  weight,
+                  binding,
+                  colorMode,
+                  mixedBwEnd,
+                  copies,
+                  duplex,
+                }
               : undefined,
           }}
         />
