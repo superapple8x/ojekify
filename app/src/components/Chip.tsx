@@ -40,12 +40,31 @@ export function Chip({
 
   const content = (
     <>
-      {icon && <span className="shrink-0" aria-hidden>{icon}</span>}
-      <span className="min-w-0 truncate">{children}</span>
+      {onRemove && onClick ? (
+        <button
+          type="button"
+          onClick={onClick}
+          disabled={disabled}
+          aria-pressed={selected}
+          className="inline-flex min-h-11 min-w-0 items-center gap-1"
+        >
+          <span aria-hidden>{icon}</span>
+          <span className="truncate">{children}</span>
+        </button>
+      ) : (
+        <>
+          {icon && (
+            <span className="shrink-0" aria-hidden>
+              {icon}
+            </span>
+          )}
+          <span className="min-w-0 truncate">{children}</span>
+        </>
+      )}
       {onRemove && (
         <button
           type="button"
-          aria-label={`Remove ${typeof children === 'string' ? children : 'item'}`}
+          aria-label={`Hapus ${typeof children === 'string' ? children : 'item'}`}
           onClick={(e) => {
             e.stopPropagation()
             onRemove()
@@ -58,15 +77,14 @@ export function Chip({
           )}
         >
           <svg viewBox="0 0 20 20" fill="currentColor" className="size-3" aria-hidden>
-            <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"
-            />
+            <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
           </svg>
         </button>
       )}
     </>
   )
 
-  if (onClick) {
+  if (onClick && !onRemove) {
     return (
       <button type="button" className={look} onClick={onClick} disabled={disabled} aria-pressed={selected}>
         {content}

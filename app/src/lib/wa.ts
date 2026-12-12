@@ -1,5 +1,6 @@
 export function buildWaLink(phone: string, message: string): string {
-  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+  const recipient = /^62\d{8,13}$/.test(phone) ? phone : ''
+  return `https://wa.me/${recipient}?text=${encodeURIComponent(message)}`
 }
 
 export async function copyToClipboard(text: string): Promise<boolean> {

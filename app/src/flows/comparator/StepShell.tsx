@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 import { Button, Card, Stepper } from '../../components'
 import { cn } from '../../lib/cn'
-import type { ComparatorStepIndex } from './types'
 
-export interface StepShellProps<TStep extends number = ComparatorStepIndex> {
+export interface StepShellProps<TStep extends number> {
   steps: readonly string[]
   current: TStep
   enterable: TStep[]
@@ -18,7 +17,7 @@ export interface StepShellProps<TStep extends number = ComparatorStepIndex> {
   continueHint?: ReactNode
 }
 
-export function StepShell<TStep extends number = ComparatorStepIndex>({
+export function StepShell<TStep extends number>({
   steps,
   current,
   enterable,

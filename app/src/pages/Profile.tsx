@@ -84,7 +84,7 @@ export default function Profile() {
           </Card>
         )}
         <p className="mt-3 text-[11px] text-neutral-400 dark:text-neutral-500">
-          Tempat baru bisa disimpan dari wizard /bandingkan → langkah rute. Tersimpan lokal (mock).
+          Pilih titik jemput di Beranda lalu tekan Simpan titik jemput. Tempat disimpan di perangkat ini.
         </p>
       </section>
     </div>

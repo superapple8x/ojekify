@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useOrders } from '../../hooks/useOrders'
-import { Button, Card, EmptyState, ProviderAvatar, SkeletonProviderRow, Tag } from '../../components'
+import { Card, ProviderAvatar, SkeletonProviderRow, Tag } from '../../components'
 import { formatIDR, formatTimeAgo } from '../../lib/format'
 import { ORDER_STATUSES } from '../../lib/orderStatus'
 
@@ -8,6 +8,14 @@ export function RecentOrders() {
   const { orders } = useOrders()
 
   const recent = orders ? [...orders].sort((a, b) => b.createdAt - a.createdAt).slice(0, 3) : null
+  if (recent?.length === 0) return <Card>
+    <h2 className="font-extrabold">Bagaimana cara memesan?</h2>
+    <ol className="mt-3 list-inside list-decimal space-y-2 text-sm">
+      <li>Pilih layanan dan dua lokasi.</li>
+      <li>Periksa biaya lalu siapkan pesan.</li>
+      <li>Kirim di WhatsApp dan simpan pesanan di sini.</li>
+    </ol>
+  </Card>
 
   return (
     <Card padding="none" className="overflow-hidden">
@@ -31,21 +39,6 @@ export function RecentOrders() {
       {orders === null && (
         <div role="status" aria-label="Memuat pesanan terakhir">
           <SkeletonProviderRow count={2} />
-        </div>
-      )}
-
-      {recent && recent.length === 0 && (
-        <div className="p-4 sm:p-5">
-          <EmptyState
-            icon="🧾"
-            title="Belum ada pesanan"
-            description="Order lewat WhatsApp akan muncul di sini setelah kamu bandingkan, kirim, atau cetak."
-            action={
-              <Link to="/bandingkan">
-                <Button size="sm">💸 Bandingkan dulu</Button>
-              </Link>
-            }
-          />
         </div>
       )}
 

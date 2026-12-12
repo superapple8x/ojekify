@@ -23,23 +23,23 @@ export function buildPrintWaMessage(input: PrintWaMessageInput): string {
     ? formatPlaceWithMapsLink(input.deliverToPlace)
     : input.deliverToName
   const lines = [
-    '[ORDER: PRINT & DELIVER] 🖨️🛵',
-    `Name: ${input.customerName}`,
-    `Deliver To: ${deliverTo}`,
+    'Halo, saya mau cetak dan antar. Mohon konfirmasi tarifnya.',
+    `Nama: ${input.customerName}`,
+    `Antar ke: ${deliverTo}`,
     '',
-    '-- PRINT INSTRUCTIONS --',
+    '-- PENGATURAN CETAK --',
     `File: ${input.fileName} (${input.pageCount} halaman)`,
-    `Paper: ${input.paperLabel}, ${input.weightLabel}`,
-    `Color: ${input.colorLabel}`,
-    `Finishing: ${input.finishingLabel}`,
+    `Kertas: ${input.paperLabel}, ${input.weightLabel}`,
+    `Warna: ${input.colorLabel}`,
+    `Jilid: ${input.finishingLabel}`,
     '',
-    '-- SECURE DOWNLOAD LINK --',
+    '-- UNDUH PDF (24 jam sejak diunggah) --',
     `👉 ${input.fileLink}`,
     '(Admin: buka link ini langsung dari komputer fotokopian untuk download & cetak — tanpa download di HP.)',
     '',
-    `Estimated Print Cost: ~${formatIDR(input.printCost)}`,
-    `Delivery Fee: ${formatIDR(input.deliveryFee)}`,
-    `Total to Pay: ~${formatIDR(input.total)} (Tunai)`,
+    `Cetak: ~${formatIDR(input.printCost)}`,
+    `Ongkir: ${formatIDR(input.deliveryFee)}`,
+    `Estimasi total: ~${formatIDR(input.total)} (Tunai)`,
   ]
   return lines.join('\n')
 }

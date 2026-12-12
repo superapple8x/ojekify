@@ -2,7 +2,6 @@ import type {
   BindingId,
   PaperSizeId,
   PaperWeightId,
-  PdfDescriptor,
   PrintColorMode,
   Zone,
 } from './types'
@@ -15,7 +14,7 @@ export const PRINT_PARTNER = {
   id: 'print-partner',
   name: 'Fotokopi Mitra',
   emoji: '🖨️',
-  phone: '628123456001',
+  phone: import.meta.env.VITE_PRINT_PHONE || '',
 } as const
 
 /** Tarif per halaman (lokal kampus, mirip `print_request.txt`). */
@@ -82,39 +81,6 @@ export function estimatePrintJob(
     deliveryFee,
     total: printCost + finishingCost + deliveryFee.total,
   }
-}
-
-/**
- * Mock tautan unduh aman (real backend: cloud upload + auto-delete 24 jam).
- * Deterministic dari nama file + ukuran agar tautan sama saat file yang
- * sama diproses ulang.
- */
-export function mockPrintFileLink(file: PdfDescriptor): string {
-  const stem =
-    file.name
-      .replace(/\.pdf$/i, '')
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 20) || 'file'
-  const seed = `${file.name}-${file.sizeBytes}`
-  let hash = 0
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) | 0
-  }
-  const code = Math.abs(hash).toString(36).slice(0, 6)
-  return `pilihjek.com/print/${stem}-${code}`
-}
-
-/**
- * Mock "scan": backend nyata akan menghitung jumlah halaman PDF asli.
- * Deterministic dari ukuran file (≈ 46 KB/halaman) agar hasil sama saat
- * file yang sama diproses ulang.
- */
-export function mockPdfPageCount({ sizeBytes }: PdfDescriptor): number {
-  const pages = Math.round(sizeBytes / 46_000)
-  return Math.min(500, Math.max(1, pages))
 }
 
 export const COLOR_MODES: { id: PrintColorMode; emoji: string; label: string; description: string }[] = [

@@ -4,7 +4,9 @@ import type { BindingId, PaperSizeId, PaperWeightId, PrintColorMode, SelectedPla
 export interface PrintUpload {
   name: string
   sizeBytes: number
-  pageCount: number | null
+  pageCount: number
+  link: string
+  expires: number
 }
 
 export interface PrintDraft {

@@ -3,6 +3,7 @@ export function formatIDR(value: number): string {
 }
 
 export function formatKm(km: number): string {
+  if (km < 0.1) return `${Math.round(km * 1000)} m`
   return `${km.toFixed(1).replace('.', ',')} km`
 }
 

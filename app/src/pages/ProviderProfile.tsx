@@ -17,12 +17,15 @@ import {
 import { api, type IndividualReview, type Provider, type ProviderReview } from '../api'
 import { useCountUp } from '../hooks/useCountUp'
 import { ReviewForm } from '../flows/review/ReviewForm'
-import { ReviewFilters, applyReviewFilters, type ReviewFilterState } from '../flows/review/ReviewFilters'
+import { applyReviewFilters } from '../flows/review/applyReviewFilters'
+import { ReviewFilters, type ReviewFilterState } from '../flows/review/ReviewFilters'
 import { ReviewCard } from '../flows/review/ReviewCard'
 import { ReportIssueCard } from '../flows/review/ReportIssueCard'
 import { GhostWarningBanner } from '../flows/review/GhostWarningBanner'
 import { buildWaLink } from '../lib/wa'
 import { buildWaMessage } from '../lib/waMessage'
+import { kuyTariffs } from '../api/kuyTariffs'
+import { formatIDR } from '../lib/format'
 import {
   Button,
   Card,
@@ -289,6 +292,19 @@ export default function ProviderProfile() {
             </div>
           </Card>
 
+          {provider.id === 'kuy-jek' && <Card padding="sm">
+            <details>
+              <summary className="text-sm font-bold">Daftar tarif Kuy Jek</summary>
+              <p className="my-3 text-xs leading-relaxed">Poster @kuyjek_unsri_indralaya · Ojek, makanan, barang dan antar cetak. Dari asrama, apartemen, Student Center atau Danau Unsri ke luar kampus, tambah Rp1.000. Konfirmasi tarif terbaru sebelum memesan.</p>
+              <dl className="divide-y divide-neutral-200 text-xs dark:divide-neutral-700">
+                {kuyTariffs.map(rate => <div key={rate.places} className="flex gap-2 py-2">
+                  <dt className="grow leading-relaxed">{rate.places}</dt>
+                  <dd className="shrink-0 font-bold">{formatIDR(rate.price)}</dd>
+                </div>)}
+              </dl>
+              <p className="mt-2 text-xs">Non-tunai +Rp1.000 · Malam 22.00–06.00 WIB +Rp2.000 · Hujan selain ojek +Rp1.000–2.000.</p>
+            </details>
+          </Card>}
           {provider.phone && (
             <Button
               block

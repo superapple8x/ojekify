@@ -6,12 +6,47 @@ import type {
   Quote,
   QuoteRequest,
   ReceiptLine,
+  ServiceExtras,
+  ServiceId,
+  Zone,
 } from './types'
 import { getZone } from './zones'
-import { distanceKm } from '../lib/geo'
+import { kuyTariffs } from './kuyTariffs'
+import { distanceKm, distanceMeters } from '../lib/geo'
 
 // Re-export for call sites that imported from priceEngine (RouteStep etc.)
 export { distanceKm }
+
+export function normalizeExtras(service: ServiceId, extras: ServiceExtras = {}): ServiceExtras {
+  if (service === 'food' || service === 'send') {
+    return { itemCount: extras.itemCount ?? 1 }
+  }
+  if (service !== 'jasa') return {}
+  const errandKind = extras.errandKind ?? 'other'
+  return errandKind === 'topup'
+    ? { errandKind, topupAmount: extras.topupAmount ?? 50_000 }
+    : { errandKind, extraStores: extras.extraStores ?? 0 }
+}
+
+// locations_and_price.jpg: only map unambiguous named routes. Don't apply
+// a landmark tariff to a distant GPS pin just because it snaps to this zone.
+function kuyRoute(a: Zone, b: Zone, request: QuoteRequest) {
+  if (
+    request.service === 'jasa' ||
+    (request.pickup && distanceMeters(a, request.pickup) > 150) ||
+    (request.dropoff && distanceMeters(b, request.dropoff) > 150)
+  )
+    return
+  if (a.area !== 'kampus' && b.area !== 'kampus') return
+  if (a.area === 'kampus' && b.area === 'kampus') {
+    if (a.id !== b.id && [a, b].every((z) => z.id.startsWith('fak-') || z.id === 'asrama-putih'))
+      return kuyTariffs[0].price
+    return
+  }
+  const [campus, outside] = a.area === 'kampus' ? [a, b] : [b, a]
+  const rate = kuyTariffs.find((t) => t.zone === outside.id)
+  if (rate) return rate.price + (campus.id === 'asrama-putih' ? 1000 : 0)
+}
 
 function baseFare(bands: FareBand[], km: number): number {
   for (const band of bands) {
@@ -37,7 +72,9 @@ function topupFee(tiers: { upto: number | null; fee: number }[], amount: number)
 }
 
 export function computeQuote(provider: Provider, request: QuoteRequest): Quote {
-  const { service, conditions, extras } = request
+  const { service, conditions } = request
+  const extras = normalizeExtras(service, request.extras)
+  const kuy = provider.id === 'kuy-jek'
   const pickup = getZone(request.pickupZoneId)
   const dropoff = getZone(request.dropoffZoneId)
   const bands = provider.fares[service]
@@ -45,24 +82,35 @@ export function computeQuote(provider: Provider, request: QuoteRequest): Quote {
     throw new Error(`${provider.name} tidak melayani ${service}`)
   }
 
-  const km = distanceKm(pickup, dropoff)
+  const km = distanceKm(request.pickup ?? pickup, request.dropoff ?? dropoff)
+  const fixed = kuy ? kuyRoute(pickup, dropoff, request) : undefined
   const lines: ReceiptLine[] = [
-    { kind: 'base', label: 'Biaya Dasar', amount: baseFare(bands, km) },
+    {
+      kind: 'base',
+      label: fixed ? 'Tarif poster Kuy Jek' : 'Simulasi jarak lurus',
+      amount: fixed ?? baseFare(bands, km),
+    },
   ]
 
   const addCas = (label: string, amount: number, detail?: string) => {
     if (amount > 0) lines.push({ kind: 'cas', label, amount, detail })
   }
 
-  if (conditions.raining) {
-    addCas('Cas Hujan', provider.cas.rain)
+  if (conditions.raining && !(kuy && service === 'ride')) {
+    addCas(
+      'Cas Hujan',
+      provider.cas.rain,
+      kuy ? 'Minimum dari Rp1.000–2.000, konfirmasi ke admin' : undefined,
+    )
   }
   if (conditions.payment === 'noncash') {
     addCas('Cas Non-Tunai', provider.cas.cashless)
   }
-  if (conditions.hour >= provider.cas.night.from) {
-    addCas('Cas Luar Jam (Malam)', provider.cas.night.fee, `mulai jam ${provider.cas.night.from}.00`)
+  const { from, until = 6, fee } = provider.cas.night
+  if (conditions.hour >= from || conditions.hour < until) {
+    addCas('Cas Malam', fee, `${from}.00–0${until}.00 WIB`)
   }
+  if (kuy && (extras.errandKind === 'galon' || extras.errandKind === 'gas')) addCas('Isi ulang', 3000)
 
   const itemCount = extras?.itemCount ?? 0
   if (provider.cas.itemFee) {
@@ -71,7 +119,7 @@ export function computeQuote(provider: Provider, request: QuoteRequest): Quote {
       addCas(
         'Cas Kelipatan Item',
         steps * provider.cas.itemFee.fee,
-        `${itemCount} item (tambah ${steps} langkah)`,
+        kuy && itemCount === 8 ? '8 item: Rp1.000–2.000, konfirmasi ke admin' : `${itemCount} item`,
       )
     }
   }
@@ -83,11 +131,18 @@ export function computeQuote(provider: Provider, request: QuoteRequest): Quote {
 
   const topupAmount = extras?.topupAmount
   if (topupAmount !== undefined && topupAmount > 0) {
-    addCas('Cas Top-up', topupFee(provider.cas.topup, topupAmount), `nominal Rp ${topupAmount}`)
+    addCas(
+      'Cas Top-up',
+      topupFee(provider.cas.topup, topupAmount),
+      kuy && topupAmount === 100000
+        ? 'Rp100.000: Rp1.000–2.000, konfirmasi ke admin'
+        : `nominal Rp ${topupAmount}`,
+    )
   }
 
   return {
     providerId: provider.id,
+    basis: fixed ? 'poster' : 'simulation',
     service,
     pickupZoneId: request.pickupZoneId,
     dropoffZoneId: request.dropoffZoneId,
@@ -98,12 +153,14 @@ export function computeQuote(provider: Provider, request: QuoteRequest): Quote {
 }
 
 export function compareQuotes(providers: Provider[], request: QuoteRequest): ComparisonResult {
-  const rows: ComparisonRow[] = providers.map((provider) => ({
-    provider,
-    quote: computeQuote(provider, request),
-    tag: null,
-    rank: 0,
-  }))
+  const rows: ComparisonRow[] = providers
+    .filter((p) => p.fares[request.service]?.length)
+    .map((provider) => ({
+      provider,
+      quote: computeQuote(provider, request),
+      tag: null,
+      rank: 0,
+    }))
 
   rows.sort(
     (a, b) =>

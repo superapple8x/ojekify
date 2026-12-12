@@ -1,301 +1,194 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import {
-  api,
-  ERRAND_KINDS,
-  type ComparisonRow,
-  type QuoteRequest,
-  type ServiceMeta,
-  type Zone,
-} from '../../api'
-import {
-  Button,
-  Card,
-  Chip,
-  EmptyState,
-  ProviderAvatar,
-  SkeletonProviderRow,
-  StarRating,
-  Tag,
-  TierBadge,
-  type TagVariant,
-} from '../../components'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Clock, MessageCircle, Star } from 'lucide-react'
+import { compareQuotes, ERRAND_KINDS, PROVIDERS, SERVICES, ZONES_BY_ID } from '../../api'
+import { Button, Card, Chip } from '../../components'
 import { formatIDR } from '../../lib/format'
 import { conditionsFromDraft, type ComparatorDraft } from './types'
 import { ReceiptModal } from './ReceiptModal'
 import { ProviderSheet } from './ProviderSheet'
 
-export type ResultsSort = 'price' | 'rating'
+const sorts = ['Termurah', 'Tercepat', 'Rating'] as const
+type Sort = (typeof sorts)[number]
 
-const TAG_META: Record<string, { label: string; variant: TagVariant; icon: string }> = {
-  cheapest: { label: 'Paling Murah!', variant: 'success', icon: '🏆' },
-  fastest: { label: 'Respon Tercepat', variant: 'info', icon: '⚡' },
-  noHiddenFees: { label: 'Tanpa Biaya Tersembunyi', variant: 'neutral', icon: '🛡️' },
-}
-
-interface ResultsViewProps {
-  draft: ComparatorDraft
-  hour: number
-  onEditRequest: () => void
-}
-
-export function ResultsView({ draft, hour, onEditRequest }: ResultsViewProps) {
-  const navigate = useNavigate()
-  const [services, setServices] = useState<ServiceMeta[]>([])
-  const [zones, setZones] = useState<Zone[]>([])
-  const [rows, setRows] = useState<ComparisonRow[] | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [sort, setSort] = useState<ResultsSort>('price')
-  const [noHiddenOnly, setNoHiddenOnly] = useState(false)
-  const [receiptRow, setReceiptRow] = useState<ComparisonRow | null>(null)
-  const [waRow, setWaRow] = useState<ComparisonRow | null>(null)
-
-  const request: QuoteRequest | null = useMemo(() => {
-    if (!draft.service || !draft.pickup || !draft.dropoff) return null
-    return {
-      service: draft.service,
-      pickupZoneId: draft.pickup.zoneId,
-      dropoffZoneId: draft.dropoff.zoneId,
-      conditions: conditionsFromDraft(draft, hour),
-      extras: draft.extras,
+export function ResultsView({ draft, hour }: { draft: ComparatorDraft; hour: number }) {
+  const [sort, setSort] = useState<Sort>(() => {
+    try {
+      return sorts.find((s) => s === sessionStorage.getItem('pj-sort')) ?? 'Termurah'
+    } catch {
+      return 'Termurah'
     }
-  }, [draft, hour])
-
-  useEffect(() => {
-    if (!request) return
-    let alive = true
-    setLoading(true)
-    setRows(null)
-    Promise.all([api.getServices(), api.getZones(), api.compareQuote(request)]).then(
-      ([items, zoneList, result]) => {
-        if (!alive) return
-        setServices(items)
-        setZones(zoneList)
-        setRows(result.rows)
-        setLoading(false)
-      },
-    )
-    return () => {
-      alive = false
+  })
+  const [filtered, setFiltered] = useState(() => readFilter('pj-fees'))
+  const [posterOnly, setPosterOnly] = useState(() => readFilter('pj-poster'))
+  function filters(fees: boolean, poster: boolean) {
+    setFiltered(fees)
+    setPosterOnly(poster)
+    try {
+      sessionStorage.setItem('pj-fees', String(fees))
+      sessionStorage.setItem('pj-poster', String(poster))
+    } catch {
+      /* in memory */
     }
-  }, [request])
-
-  const visibleRows = useMemo(() => {
-    if (!rows) return []
-    let result = rows
-    if (noHiddenOnly) {
-      result = result.filter((row) => row.provider.noHiddenFees)
-    }
-    if (sort === 'rating') {
-      result = [...result].sort(
-        (a, b) =>
-          b.provider.rating - a.provider.rating ||
-          a.quote.total - b.quote.total ||
-          a.provider.name.localeCompare(b.provider.name),
-      )
-    }
-    return result
-  }, [rows, sort, noHiddenOnly])
-
-  const service = services.find((entry) => entry.id === draft.service)
-  const pickup = zones.find((zone) => zone.id === draft.pickup?.zoneId)
-  const dropoff = zones.find((zone) => zone.id === draft.dropoff?.zoneId)
-  const errandKind = ERRAND_KINDS.find((kind) => kind.id === draft.extras.errandKind)
-  const paymentLabel = draft.cashless ? 'Non-tunai' : 'Tunai'
-  const itemCount = draft.extras.itemCount ?? 0
-
-  const showRank = sort === 'price' && !noHiddenOnly
-
-  const conditionChips: string[] = []
-  if (draft.raining) conditionChips.push('🌧️ Hujan')
-  if (draft.cashless) conditionChips.push('💳 Non-tunai')
-  if (draft.forceNight) conditionChips.push('🌙 Malam (23.00)')
-  else if (hour >= 22) conditionChips.push(`🌙 Malam (${hour}.00)`)
-
-  return (
-    <div className="space-y-5">
-      <Card padding="sm" className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-          {service && (
-            <span className="font-bold">
-              {service.emoji} {service.label}
-            </span>
-          )}
-          {draft.pickup && draft.dropoff && (
-            <span className="text-neutral-500 dark:text-neutral-400">
-              {draft.pickup.label} → {draft.dropoff.label}
-            </span>
-          )}
-          {errandKind && (
-            <span className="text-neutral-500 dark:text-neutral-400">
-              · {errandKind.emoji} {errandKind.label}
-            </span>
-          )}
-          {conditionChips.map((chip) => (
-            <span key={chip} className="text-neutral-500 dark:text-neutral-400">
-              · {chip}
-            </span>
-          ))}
-        </div>
-        <span className="shrink-0 text-xs font-semibold text-brand-600 tabular-nums dark:text-brand-400">
-          {loading ? '…' : `${visibleRows.length} provider`}
-        </span>
-      </Card>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Chip selected={sort === 'price'} onClick={() => setSort('price')}>
-          💸 Harga terendah
-        </Chip>
-        <Chip selected={sort === 'rating'} onClick={() => setSort('rating')}>
-          ⭐ Rating tertinggi
-        </Chip>
-        <Chip selected={noHiddenOnly} onClick={() => setNoHiddenOnly((value) => !value)}>
-          🛡️ Tanpa biaya tersembunyi
-        </Chip>
-      </div>
-
-      {loading || !rows ? (
-        <SkeletonProviderRow count={6} />
-      ) : visibleRows.length === 0 ? (
-        <EmptyState
-          icon="🛡️"
-          title="Tidak ada provider cocok"
-          description="Semua provider yang sesuai filter sudah disaring. Coba matikan filter tanpa biaya tersembunyi."
-          action={
-            <Button variant="outline" size="sm" onClick={() => setNoHiddenOnly(false)}>
-              Tampilkan semua
-            </Button>
-          }
-        />
-      ) : (
-        <ol className="space-y-3" aria-label="Daftar provider hasil komparasi">
-          {visibleRows.map((row) => {
-            const tagMeta = row.tag ? TAG_META[row.tag] : undefined
-            return (
-              <li key={row.provider.id}>
-                <Card
-                  padding="sm"
-                  className="w-full text-left"
-                >
-                  <div className="flex items-center gap-3.5">
-                    {showRank && (
-                      <span
-                        className="grid size-6 shrink-0 place-items-center rounded-full bg-neutral-200 text-[11px] font-extrabold tabular-nums dark:bg-neutral-800"
-                        aria-label={`Peringkat ${row.rank}`}
-                      >
-                        {row.rank}
-                      </span>
-                    )}
-                    <ProviderAvatar
-                      name={row.provider.name}
-                      emoji={row.provider.emoji}
-                      size="md"
-                      seed={row.provider.id}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="text-sm font-extrabold">{row.provider.name}</h3>
-                        <TierBadge tier={row.provider.tier} />
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-neutral-500 dark:text-neutral-400">
-                        <StarRating value={row.provider.rating} size="sm" />
-                        <span className="font-semibold tabular-nums">
-                          {row.provider.rating.toFixed(1)}
-                        </span>
-                        <span>· {row.provider.reviews.toLocaleString('id-ID')} ulasan</span>
-                        <span>· ±{row.provider.responseTimeMinutes} mnt</span>
-                      </div>
-                      {tagMeta && (
-                        <Tag variant={tagMeta.variant} icon={<span aria-hidden>{tagMeta.icon}</span>}>
-                          {tagMeta.label}
-                        </Tag>
-                      )}
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-lg font-extrabold tracking-tight tabular-nums">
-                        {formatIDR(row.quote.total)}
-                      </p>
-                      <div className="mt-1.5 flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            navigate(`/provider/${row.provider.id}`)
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
-                              event.stopPropagation()
-                              event.preventDefault()
-                              navigate(`/provider/${row.provider.id}`)
-                            }
-                          }}
-                          aria-label={`Lihat profil ${row.provider.name}`}
-                          className="inline-flex items-center min-h-11 gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-600 transition-all duration-150 hover:border-brand-400 hover:text-brand-700 active:scale-[0.97] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-brand-500/60 dark:hover:text-brand-300"
-                        >
-                          👤 Profil
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            setWaRow(row)
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
-                              event.stopPropagation()
-                              event.preventDefault()
-                              setWaRow(row)
-                            }
-                          }}
-                          aria-label={`Preview pesan WhatsApp untuk ${row.provider.name}`}
-                          className="inline-flex items-center gap-1 rounded-full min-h-11 bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white shadow-md shadow-emerald-500/25 transition-all duration-150 hover:bg-emerald-800 active:scale-[0.97] dark:hover:bg-emerald-800"
-                        >
-                          💬 Pesan via WA
-                        </button>
-                      </div>
-                      <button type="button" onClick={() => setReceiptRow(row)} className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">Lihat rincian →</button>
-                    </div>
-                  </div>
-                </Card>
-              </li>
-            )
-          })}
-        </ol>
-      )}
-
-      <div className="flex justify-center">
-        <Button variant="outline" onClick={onEditRequest}>
-          Ubah permintaan
-        </Button>
-      </div>
-
-      <ReceiptModal
-        row={receiptRow}
-        service={service}
-        pickup={pickup}
-        dropoff={dropoff}
-        pickupPlace={draft.pickup}
-        dropoffPlace={draft.dropoff}
-        onClose={() => setReceiptRow(null)}
-      />
-
-      <ProviderSheet
-        row={waRow}
-        service={service}
-        pickup={pickup}
-        dropoff={dropoff}
-        pickupPlace={draft.pickup}
-        dropoffPlace={draft.dropoff}
-        paymentLabel={paymentLabel}
-        errandLabel={errandKind?.label}
-        itemCount={itemCount}
-        onClose={() => setWaRow(null)}
-        onShowReceipt={() => {
-          const row = waRow
-          setWaRow(null)
-          setReceiptRow(row)
-        }}
-      />
-    </div>
+  }
+  const [providerId, setProviderId] = useState('')
+  const [receipt, setReceipt] = useState(false)
+  const { pickup, dropoff, extras } = draft
+  if (!pickup || !dropoff) return null
+  const { rows } = compareQuotes(PROVIDERS, {
+    pickup,
+    dropoff,
+    pickupZoneId: pickup.zoneId,
+    dropoffZoneId: dropoff.zoneId,
+    service: draft.service,
+    conditions: conditionsFromDraft(draft, hour),
+    extras,
+  })
+  const visible = rows.filter(
+    (r) => (!filtered || r.provider.noHiddenFees) && (!posterOnly || r.quote.basis === 'poster'),
   )
+  const minimum = visible[0]?.quote.total
+  if (sort === 'Tercepat')
+    visible.sort((a, b) => a.provider.responseTimeMinutes - b.provider.responseTimeMinutes)
+  if (sort === 'Rating') visible.sort((a, b) => b.provider.rating - a.provider.rating)
+  const selected = rows.find((row) => row.provider.id === providerId)
+  const context = {
+    service: SERVICES.find((s) => s.id === draft.service),
+    pickup: ZONES_BY_ID[pickup.zoneId],
+    dropoff: ZONES_BY_ID[dropoff.zoneId],
+    pickupPlace: pickup,
+    dropoffPlace: dropoff,
+  }
+  const details = [
+    extras.topupAmount && `Nominal top-up ${formatIDR(extras.topupAmount)}`,
+    extras.extraStores && `Mampir ${extras.extraStores} toko tambahan`,
+    draft.raining && 'Sedang hujan',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return (
+    <section id="hasil" className="min-w-0 space-y-4" aria-label="Perbandingan">
+      <h2 className="text-xl font-extrabold" aria-live="polite">
+        {visible.length} estimasi ongkir
+      </h2>
+      <div className="flex flex-wrap gap-2">
+        {sorts.map((value) => (
+          <Chip
+            key={value}
+            selected={sort === value}
+            onClick={() => {
+              setSort(value)
+              try {
+                sessionStorage.setItem('pj-sort', value)
+              } catch {
+                /* in memory */
+              }
+            }}
+          >
+            {value}
+          </Chip>
+        ))}
+        <Chip selected={filtered} onClick={() => filters(!filtered, posterOnly)}>
+          Tanpa biaya tersembunyi
+        </Chip>
+        <Chip selected={posterOnly} onClick={() => filters(filtered, !posterOnly)}>
+          Tarif poster
+        </Chip>
+      </div>
+      <p className="text-xs leading-relaxed">
+        Di luar belanja dan nominal top-up. Tarif poster @kuyjek_unsri_indralaya belum dikonfirmasi ulang.
+        Harga simulasi hanya untuk perbandingan contoh.
+      </p>
+      {visible.length === 0 && (
+        <div className="space-y-3">
+          <p>Tidak ada tarif yang cocok untuk rute dan filter ini.</p>
+          <Button onClick={() => filters(false, false)}>Hapus filter</Button>
+        </div>
+      )}
+      <ol className="space-y-3">
+        {visible.map(({ provider: p, quote: q }) => (
+          <li key={p.id}>
+            <Card padding="sm" selected={q.total === minimum}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <Link className="text-base font-extrabold hover:underline" to={`/provider/${p.id}`}>
+                    {p.name} ↗
+                  </Link>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs">
+                    <Star size={14} className="fill-amber-400 text-amber-500" />
+                    {p.rating.toFixed(1)} <Clock size={14} /> ±{p.responseTimeMinutes} menit
+                  </p>
+                </div>
+                <div className="text-right">
+                  <strong className="text-xl tracking-tight tabular-nums">{formatIDR(q.total)}</strong>
+                  <p className="text-xs font-bold text-brand-700 dark:text-brand-300">
+                    {visible.length === 1
+                      ? 'Estimasi'
+                      : q.total === minimum
+                        ? 'Termurah'
+                        : `+${formatIDR(q.total - minimum)}`}
+                  </p>
+                </div>
+              </div>
+              <p className="mt-3 text-xs font-medium">
+                {q.lines[0].label} · {q.lines.length - 1} biaya tambahan
+              </p>
+              {q.lines
+                .filter((l) => l.detail?.includes('konfirmasi'))
+                .map((l) => (
+                  <p key={l.label} className="text-xs text-amber-800 dark:text-amber-300">
+                    {l.detail}
+                  </p>
+                ))}
+              <div className="mt-3 flex flex-wrap items-start justify-between gap-2 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+                <details className="group grow open:basis-full">
+                  <summary className="py-3 text-sm font-bold">Rincian biaya</summary>
+                  <dl className="space-y-2 pb-2 text-sm">
+                    {q.lines.map((l) => (
+                      <div key={l.label} className="flex justify-between gap-3">
+                        <dt>
+                          {l.label}
+                          <small className="block">{l.detail}</small>
+                        </dt>
+                        <dd>{formatIDR(l.amount)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+                <Button
+                  size="sm"
+                  aria-label={`Siapkan pesan untuk ${p.name}`}
+                  onClick={() => setProviderId(p.id)}
+                >
+                  <MessageCircle size={16} />
+                  Siapkan pesan
+                </Button>
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ol>
+      {selected && (
+        <ProviderSheet
+          {...context}
+          row={selected}
+          paymentLabel={draft.cashless ? 'Non-tunai' : 'Tunai'}
+          errandLabel={ERRAND_KINDS.find((k) => k.id === extras.errandKind)?.label}
+          itemCount={extras.itemCount}
+          details={details}
+          onClose={() => setProviderId('')}
+          onShowReceipt={() => setReceipt(true)}
+        />
+      )}
+      {receipt && selected && <ReceiptModal {...context} row={selected} onClose={() => setReceipt(false)} />}
+    </section>
+  )
+}
+
+function readFilter(key: string) {
+  try {
+    return sessionStorage.getItem(key) === 'true'
+  } catch {
+    return false
+  }
 }

@@ -1,146 +1,186 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import {
-  SERVICE_STEP_LABELS,
-  type ComparatorDraft,
-  type ComparatorStepIndex,
-} from '../flows/comparator/types'
-import { StepShell } from '../flows/comparator/StepShell'
-import { ServiceStep } from '../flows/comparator/steps/ServiceStep'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Bike, CloudRain, CreditCard, MapPin, Package, Printer, ShoppingBag, Utensils } from 'lucide-react'
+import { SERVICES, ZONES_BY_ID, type ServiceId } from '../api'
+import { normalizeExtras } from '../api/priceEngine'
+import { Card, Chip } from '../components'
+import { distanceMeters } from '../lib/geo'
 import { RouteStep } from '../flows/comparator/steps/RouteStep'
-import { ConditionsStep } from '../flows/comparator/steps/ConditionsStep'
 import { ExtrasStep } from '../flows/comparator/steps/ExtrasStep'
 import { ResultsView } from '../flows/comparator/ResultsView'
-import type { ServiceId } from '../api'
+import type { ComparatorDraft } from '../flows/comparator/types'
 
-const EMPTY_DRAFT: ComparatorDraft = {
-  service: null,
+const icons = { ride: Bike, food: Utensils, send: Package, print: Printer, jasa: ShoppingBag }
+const key = 'pilihjek-comparison-v2'
+const empty: ComparatorDraft = {
+  service: 'ride',
   pickup: null,
   dropoff: null,
   raining: false,
   cashless: false,
-  forceNight: false,
   extras: {},
 }
 
-const SERVICE_IDS: ServiceId[] = ['ride', 'food', 'send', 'print', 'jasa']
+function restore(param: string | null) {
+  let draft = empty
+  try {
+    const saved: ComparatorDraft = JSON.parse(sessionStorage.getItem(key) || 'null')
+    if (
+      saved &&
+      SERVICES.some((s) => s.id === saved.service) &&
+      [saved.pickup, saved.dropoff].every(
+        (p) => !p || (ZONES_BY_ID[p.zoneId] && Number.isFinite(p.lat) && Number.isFinite(p.lng)),
+      )
+    )
+      draft = saved
+  } catch {
+    /* Storage may be disabled. */
+  }
+  const service = SERVICES.find((s) => s.id === param)?.id ?? draft.service
+  return {
+    ...draft,
+    service,
+    extras: normalizeExtras(service, service === draft.service ? draft.extras : {}),
+  }
+}
 
-const STEPS: { title: string; subtitle: string }[] = [
-  {
-    title: 'Mau pesan apa?',
-    subtitle: 'Pilih layanan dulu — langkah selanjutnya menyesuaikan (conditional form).',
-  },
-  {
-    title: 'Rute jemput-antar',
-    subtitle: 'Pilih lokasi jemput dan antar — tarif tetap dihitung dari zona terdekat.',
-  },
-  {
-    title: 'Ketentuan pengantaran',
-    subtitle: 'Cuaca, cara bayar, dan jam — yang bikin harga bisa naik turun.',
-  },
-  {
-    title: 'Rincian tambahan',
-    subtitle: 'Isi detail yang menyesuaikan layanan tadi biar cas-nya terhitung pas.',
-  },
-]
+function campusTime() {
+  return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date())
+}
 
-export default function Comparator() {
-  const [searchParams] = useSearchParams()
-  const [step, setStep] = useState<ComparatorStepIndex>(0)
-  const [draft, setDraft] = useState<ComparatorDraft>(() => {
-    const param = searchParams.get('service')
-    if (param && (SERVICE_IDS as string[]).includes(param)) {
-      return { ...EMPTY_DRAFT, service: param as ServiceId }
+export default function Comparator({ home = false }: { home?: boolean }) {
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('service')
+  const [draft, setDraft] = useState(() => restore(requested))
+  const [time, setTime] = useState(campusTime)
+  const hour = Number(time.slice(0, 2))
+  useEffect(() => {
+    const timer = window.setInterval(() => setTime(campusTime()), 15_000)
+    return () => clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    if (requested === 'print') return
+    try {
+      sessionStorage.setItem(key, JSON.stringify(draft))
+    } catch {
+      /* in-memory only */
     }
-    return EMPTY_DRAFT
-  })
-  const [submitted, setSubmitted] = useState(false)
-
-  const realHour = new Date().getHours()
-  const hour = draft.forceNight ? 23 : realHour
-
-  const canContinue =
-    step === 0 ? draft.service !== null :
-    step === 1 ? Boolean(draft.pickup && draft.dropoff && draft.pickup.zoneId !== draft.dropoff.zoneId) :
-    step === 2 ? true :
-    true
-
-  const continueHint =
-    step === 0 && !draft.service ? 'Pilih salah satu layanan dulu.' :
-    step === 1 && !canContinue ? (draft.pickup && draft.dropoff && draft.pickup.zoneId === draft.dropoff.zoneId ? 'Jemput & antar tidak boleh sama.' : 'Pilih lokasi jemput dan lokasi antar.') :
-    undefined
-
-  const title = STEPS[step].title
-  const subtitle = STEPS[step].subtitle
-
+  }, [draft, requested])
+  if (requested === 'print') return <Navigate to="/cetak" replace />
+  function select(service: ServiceId) {
+    if (requested) setParams({}, { replace: true })
+    if (service !== draft.service) setDraft({ ...draft, service, extras: normalizeExtras(service) })
+  }
+  const { service, pickup, dropoff } = draft
+  const ready = pickup && dropoff && distanceMeters(pickup, dropoff) >= 10
   return (
-    <div className="animate-fade-in">
-      <header className="mx-auto mb-8 max-w-2xl">
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-          Komparator <span className="text-brand-500">PilihJek</span>
-        </h1>
-        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-          Isi kebutuhanmu, bandingkan harga semua provider, tanpa ngitung manual.
-        </p>
-      </header>
-
-      {submitted ? (
-        <div className="mx-auto max-w-2xl">
-          <ResultsView draft={draft} hour={hour} onEditRequest={() => setSubmitted(false)} />
-        </div>
-      ) : (
-        <StepShell
-          steps={SERVICE_STEP_LABELS}
-          current={step}
-          enterable={Array.from({ length: step + 1 }, (_, index) => index as ComparatorStepIndex)}
-          onStepClick={setStep}
-          title={title}
-          subtitle={subtitle}
-          onBack={step > 0 ? () => setStep((step - 1) as ComparatorStepIndex) : undefined}
-          onContinue={() => {
-            if (step === 3) {
-              setSubmitted(true)
-            } else {
-              setStep((step + 1) as ComparatorStepIndex)
-            }
-          }}
-          continueDisabled={!canContinue}
-          continueLabel={step === 3 ? 'Siap bandingin 💸' : 'Lanjut'}
-          continueHint={continueHint}
+    <div className="space-y-5">
+      <header className="relative isolate overflow-hidden rounded-card bg-brand-900 px-5 py-6 text-white sm:px-8 sm:py-8">
+        <svg
+          viewBox="0 0 280 140"
+          aria-hidden
+          className="absolute right-0 top-0 -z-10 h-full opacity-20 sm:opacity-100"
         >
-          {step === 0 && (
-            <ServiceStep
-              selected={draft.service}
-              onSelect={(service) => setDraft((current) => ({ ...current, service, extras: {} }))}
-            />
-          )}
-          {step === 1 && (
-            <RouteStep
-              pickup={draft.pickup}
-              dropoff={draft.dropoff}
-              onChange={(pickup, dropoff) => setDraft((current) => ({ ...current, pickup, dropoff }))}
-            />
-          )}
-          {step === 2 && (
-            <ConditionsStep
-              raining={draft.raining}
-              onRainingChange={(value) => setDraft((current) => ({ ...current, raining: value }))}
-              cashless={draft.cashless}
-              onCashlessChange={(value) => setDraft((current) => ({ ...current, cashless: value }))}
-              hour={hour}
-              forceNight={draft.forceNight}
-              onForceNightChange={(value) => setDraft((current) => ({ ...current, forceNight: value }))}
-            />
-          )}
-          {step === 3 && draft.service && (
+          <path
+            d="M60 155 145 -5M120 155 205 -5M180 155 265 -5M60 25 280 135M90 0 300 105M40 60 250 165"
+            stroke="#ffffff18"
+            strokeWidth="12"
+          />
+          <path
+            d="M50 116 Q65 86 114 105 T182 75 Q180 24 235 34"
+            fill="none"
+            stroke="#fcd34d"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray="6 10"
+          />
+          <circle cx="50" cy="116" r="8" fill="white" />
+          <circle cx="235" cy="34" r="12" fill="#fcd34d" />
+        </svg>
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-200">
+          <MapPin size={15} /> UNSRI · Indralaya
+        </p>
+        <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-4xl">
+          {home ? 'Mau ke mana hari ini?' : 'Bandingkan ongkir'}
+        </h1>
+      </header>
+      <div className={ready ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}>
+        <Card className="min-w-0 space-y-5" padding="sm">
+          <div className="grid grid-cols-5 gap-1" aria-label="Layanan" role="group">
+            {SERVICES.map((s) => {
+              const Icon = icons[s.id]
+              const content = (
+                <>
+                  <Icon size={23} aria-hidden />
+                  {s.label}
+                </>
+              )
+              const style =
+                'flex flex-col items-center justify-center gap-2 rounded-xl py-3 text-[11px] font-bold hover:bg-brand-50 aria-pressed:bg-brand-100 aria-pressed:text-brand-900 sm:text-xs dark:hover:bg-neutral-800 dark:aria-pressed:bg-brand-900 dark:aria-pressed:text-brand-100'
+              return s.id === 'print' ? (
+                <Link key={s.id} className={style} to="/cetak">
+                  {content}
+                </Link>
+              ) : (
+                <button
+                  key={s.id}
+                  className={style}
+                  aria-pressed={service === s.id}
+                  onClick={() => select(s.id)}
+                >
+                  {content}
+                </button>
+              )
+            })}
+          </div>
+          <RouteStep
+            pickup={pickup}
+            dropoff={dropoff}
+            onChange={(pickup, dropoff) => setDraft({ ...draft, pickup, dropoff })}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Chip
+              selected={draft.raining}
+              icon={<CloudRain size={16} />}
+              onClick={() => setDraft({ ...draft, raining: !draft.raining })}
+            >
+              {draft.raining ? 'Hujan' : 'Tidak hujan'}
+            </Chip>
+            <Chip
+              selected={draft.cashless}
+              icon={<CreditCard size={16} />}
+              onClick={() => setDraft({ ...draft, cashless: !draft.cashless })}
+            >
+              {draft.cashless ? 'Non-tunai' : 'Tunai'}
+            </Chip>
+          </div>
+          {service !== 'ride' && (
             <ExtrasStep
-              service={draft.service}
+              service={service}
               extras={draft.extras}
-              onChange={(extras) => setDraft((current) => ({ ...current, extras }))}
+              onChange={(extras) => setDraft({ ...draft, extras: normalizeExtras(service, extras) })}
             />
           )}
-        </StepShell>
-      )}
+          <div className="flex items-center justify-between gap-3 border-t border-neutral-200 pt-3 text-xs dark:border-neutral-700">
+            <span>{time} WIB · Cas malam sesuai jasa</span>
+            <button
+              className="min-h-11 shrink-0 font-bold"
+              onClick={() => {
+                setDraft(empty)
+                setParams({}, { replace: true })
+              }}
+            >
+              Atur ulang
+            </button>
+          </div>
+        </Card>
+        {ready && <ResultsView draft={draft} hour={hour} />}
+      </div>
     </div>
   )
 }

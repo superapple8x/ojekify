@@ -1,5 +1,7 @@
 # PilihJek 🛺 — Bandingkan Harga Ojek & Jasa Kampus dalam Sekali Klik
 
+> **Versi uji coba.** Tarif poster berasal dari arsip Kuy Jek, bukan konfirmasi tarif terkini. Penyedia lain, harga berbasis jarak, rating, waktu respons dan tarif cetak masih simulasi. Gambar di bawah mendokumentasikan antarmuka lama. [Menjalankan aplikasi dan server PDF](#menjalankan-aplikasi-dan-server-pdf).
+
 > **"Bandingkan, kirim, selesai."**
 
 Capek buka banyak story Instagram cuma buat ngecek ongkir ojek kampus? Takut kena biaya tambahan mendadak pas hujan atau salah format chat WhatsApp?
@@ -59,9 +61,9 @@ Jasa ojek dan antar lokal di sekitar kampus (seperti **Kuy Jek** dan sejenisnya)
 
 ### 1. Bandingkan Semua Jasa Sekaligus 💰
 
-Cukup isi 4 langkah singkat: **Layanan → Rute → Kondisi → Detail Tambahan**. Pilihan yang muncul akan menyesuaikan kebutuhanmu, jadi tidak ribet.
+Pilih layanan dan dua titik berbeda di Beranda. Estimasi langsung berubah saat kamu mengubah rute, kondisi, atau detail pesanan.
 
-- Pilih **zona populer**, cari alamat, geser pin di peta, atau pakai **GPS** — tarif tetap dihitung rapi berdasarkan zona terdekat.
+- Pilih **zona populer**, cari alamat, geser pin di peta, atau pakai **GPS**. Filter **Tarif poster** hanya menampilkan rute yang cocok dengan daftar tarif.
 - Hasil langsung diurutkan dari yang **termurah**, lengkap dengan estimasi waktu respon admin, rating, dan label (*Termurah*, *Respon Tercepat*, *Tanpa Biaya Tersembunyi*).
 
 | Pilih Layanan | Pilih Rute Jemput & Antar |
@@ -90,7 +92,7 @@ Rincian ini **ikut tertulis di pesan WhatsApp**, jadi kamu dan admin sudah sepak
 
 Setiap jasa punya aturan format chat sendiri (ada yang pakai tanda `-`, ada yang pakai `|`, ada yang wajib mencantumkan nama). PilihJek otomatis menyusun pesan sesuai format jasa yang kamu pilih, lengkap dengan **link Google Maps** lokasi jemput/antar dan ringkasan harga.
 
-Cukup tekan **"Order via WhatsApp"**, chat langsung terbuka dengan pesan yang sudah siap kirim.
+Periksa dan edit pesan, tekan **Buka WhatsApp**, lalu pilih kontak bila nomor belum dikonfigurasi. Kembali ke aplikasi setelah mengirim untuk menyimpan pesanan.
 
 ![Pratinjau pesan WhatsApp otomatis](docs/screenshots/09-wa-preview.png)
 
@@ -100,10 +102,10 @@ Cukup tekan **"Order via WhatsApp"**, chat langsung terbuka dengan pesan yang su
 
 Butuh nge-print tugas atau skripsi tanpa keluar kost? Gunakan fitur **Cetak & Antar**:
 
-- **Upload file PDF** — masukkan jumlah halaman secara manual setelah memeriksa PDF untuk menghitung estimasi biaya.
+- **Upload file PDF** — pratinjau di perangkat lalu unggah untuk menghitung halaman otomatis (maksimal 10 MB, 1–500 halaman, tanpa kata sandi).
 - Pilih **warna** (hitam putih, full warna, atau campuran), **ukuran kertas** (A4/F4/A3), dan **jilid** (staples, lakban, spiral).
 - Rincian biaya **cetak, jilid, ongkir, dan cas tunggu** ditampilkan terpisah lalu dijumlahkan dengan jelas.
-- Dalam mode demo, tautan berkas hanya contoh dan tidak dapat diunduh; berkas tidak diunggah.
+- Dokumen diunggah ke server. Siapa pun yang memiliki tautan dapat mengunduh selama 24 jam sejak unggahan.
 
 | Upload PDF | Pengaturan Cetak | Ringkasan Biaya |
 |---|---|---|
@@ -154,26 +156,26 @@ Dirancang agar enak dipakai langsung dari layar HP dengan satu tangan, lengkap d
 3. Tentukan **lokasi jemput & antar** lewat zona populer, pencarian, peta, atau GPS.
 4. Aktifkan **kondisi** yang sedang terjadi (hujan 🌧️, bayar non-tunai; jam malam terdeteksi otomatis).
 5. Isi **detail tambahan** jika ada (jumlah porsi, jumlah toko mampir, atau nominal top-up).
-6. Tekan **"Siap bandingin"**, pilih jasa yang paling cocok, cek rincian biayanya, lalu klik **"Order via WhatsApp"**.
+6. Pilih **Siapkan pesan**, cek rincian biayanya, lalu klik **Buka WhatsApp**. Setelah mengirim, pilih **Saya sudah kirim** untuk menyimpan pesanan di perangkat.
 
 ### Cetak & Antar Dokumen
 1. Buka menu **Cetak & Antar**, lalu unggah file **PDF** kamu.
 2. Pilih pengaturan warna, jenis kertas, dan jilid.
-3. Tentukan lokasi pengantaran, cek total biayanya, lalu klik **"Order via WhatsApp"** — tautan contoh ikut disiapkan dalam pesan.
+3. Tentukan lokasi pengantaran, cek total biayanya, lalu klik **Buka WhatsApp** — tautan unduh ikut disiapkan dalam pesan.
 
 ---
 
 ## Contoh Hitungan Nyata
 
-**Skenario:** Pesan **Food Delivery** dari **Dalam Kampus → Asrama (Dorm)**, sedang **hujan**, bayar **non-tunai**, sebanyak **6 porsi**.
+**Skenario:** Pesan makanan dari **Fakultas Teknik → Asrama** pada siang hari, sedang **hujan**, bayar **non-tunai**, sebanyak **6 porsi**. Estimasi memakai batas bawah biaya hujan.
 
-| Komponen Biaya | Kuy Jek | KampusJek |
-|---|---:|---:|
-| Tarif dasar (Dalam Kampus → Asrama) | Rp 6.000 | Rp 7.000 |
-| Cas Hujan | + Rp 1.000 | Rp 0 |
-| Cas Non-Tunai | + Rp 1.000 | + Rp 2.000 |
-| Cas Kelipatan Item (6 porsi) | + Rp 1.000 | + Rp 2.000 |
-| **Total** | **Rp 9.000** ✅ *Termurah* | **Rp 11.000** |
+| Komponen Biaya | Kuy Jek |
+|---|---:|
+| Tarif dasar | Rp 6.000 |
+| Cas Hujan | + Rp 1.000 |
+| Cas Non-Tunai | + Rp 1.000 |
+| Cas Kelipatan Item (6 porsi) | + Rp 1.000 |
+| **Estimasi** | **Rp 9.000** |
 
 ### Biaya Tambahan ("Cas") yang Dihitung Otomatis
 
@@ -200,7 +202,7 @@ Bukan. PilihJek menghubungkan kamu dengan jasa ojek dan antar lokal yang sudah a
 PilihJek menghitung berdasarkan daftar harga tiap jasa, dan **rincian biayanya ikut dikirim ke WhatsApp admin** agar transparan sejak awal. Meski begitu, tarif tetap mengikuti kebijakan masing-masing jasa jika sewaktu-waktu ada pembaruan. Jika terjadi selisih yang tidak wajar, kamu bisa melaporkannya dan memberi ulasan untuk membantu mahasiswa lain.
 
 **Apakah saya harus membuat akun? Bagaimana dengan keamanan data saya?**
-Tidak perlu login atau daftar akun. Riwayat pesanan dan lokasi tersimpan hanya disimpan **di perangkatmu sendiri**. Untuk layanan cetak dokumen, file tidak dikirim lewat chat WhatsApp, dan tautan yang ditampilkan hanya contoh yang tidak dapat diunduh.
+Tidak perlu login atau daftar akun. Riwayat pesanan dan lokasi tersimpan hanya disimpan **di perangkatmu sendiri**. Untuk cetak, PDF diunggah ke server dan tautan unduh berlaku 24 jam. Bagikan hanya kepada penerima yang dituju.
 
 **Kenapa cetak dokumen harus dalam format PDF?**
 Supaya tata letak, font, dan margin dokumenmu tidak berantakan saat dibuka di komputer fotokopian (masalah yang sering terjadi pada file Word atau PowerPoint).
@@ -209,18 +211,41 @@ Supaya tata letak, font, dan margin dokumenmu tidak berantakan saat dibuka di ko
 Saat ini zona yang didukung mencakup area kampus dan sekitarnya (seperti Pasar Pagi, Griya Sejahtera, Kost Mutiara Indah, Alun-Alun, dll.). Jika lokasimu berada di luar jangkauan zona, aplikasi akan memberi tahu agar tidak terjadi salah hitung tarif.
 
 **Bagaimana kalau admin tidak membalas (*ghosting*) atau driver tidak datang?**
-Kamu bisa melaporkannya langsung dari halaman **Pesanan** lewat tombol **"Admin Ghosted Me"** atau **"Driver Never Arrived"**. Laporanmu akan membantu menurunkan skor keandalan jasa tersebut dan PilihJek akan langsung menyarankan jasa alternatif.
+Laporan dari halaman **Pesanan** disimpan di perangkat ini dan tidak mengubah reputasi publik.
 
 ---
 
-## Deploy ke Vercel
+## Menjalankan aplikasi dan server PDF
+
+Gunakan Node.js 24 dan jalankan dari direktori `app`:
+
+```sh
+npm ci
+npm run dev
+```
+
+Pengujian dan server produksi:
+
+```sh
+npm test
+npm run lint
+npm run build
+npm start
+```
+
+- `npm start` melayani `dist` dan `/api/print` pada `PORT` (default 3000). Gunakan satu server Node dengan volume persisten, di balik HTTPS publik agar tautan bisa dibuka penerima. Tautan `localhost` hanya bekerja di perangkat server.
+- `PRINT_DIR` menentukan direktori SQLite privat di luar folder web (default `~/.local/share/pilihjek`). Batas total PDF 1.000 MiB. Unduhan ditolak saat kedaluwarsa; pembersihan berjalan saat startup dan tiap menit selama server hidup.
+- `VITE_KUY_JEK_PHONE` dan `VITE_PRINT_PHONE` opsional saat build. Isi dengan nomor publik terverifikasi berformat `62...`. Tanpa nomor, WhatsApp membuka pemilih kontak.
+- Rute antarfakultas, asrama–fakultas, kampus–Griya Sejahtera dan kampus–Pasar Pagi memakai [poster](concept_and_design/price%20reference%20and%20location/locations_and_price.jpg) bila kedua titik berjarak maksimal 150 m dari patokan. Rute lainnya memakai simulasi jarak lurus. Batas 8 item dan Rp100.000 tumpang tindih di [poster cas](concept_and_design/price%20reference%20and%20location/policy_and_price_2.jpg); aplikasi menampilkan batas atas disertai catatan.
+
+## Deploy frontend statis ke Vercel
 
 1. Push repositori beserta perubahan aplikasi ke penyedia Git yang terhubung ke Vercel.
 2. Impor repositori sebagai proyek baru di Vercel dan atur **Root Directory** ke `app`.
 3. Gunakan preset **Vite**, perintah build `npm run build`, dan output directory `dist`. Pilih Node.js 22 atau lebih baru di pengaturan proyek.
 4. Deploy, lalu buka langsung dan muat ulang halaman seperti `/provider/kuy-jek` untuk memeriksa routing. Konfigurasi `app/vercel.json` mengarahkan rute aplikasi ke `index.html`.
 
-Tidak ada variabel lingkungan yang dibutuhkan untuk build saat ini. Aplikasi masih menggunakan data simulasi; tautan berkas cetak hanyalah contoh dan riwayat pesanan disimpan di perangkat pengguna.
+Deploy statis saja tidak menjalankan server PDF. Gunakan server Node di atas untuk alur cetak atau teruskan `/api/print` beserta subjalurnya ke server tersebut sebelum aturan SPA.
 
 ## Catatan Versi Uji Coba
 

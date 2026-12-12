@@ -80,7 +80,7 @@ export function ReceiptModal({
               </div>
             ))}
             <div className="flex items-baseline justify-between gap-4 pt-3 text-base">
-              <dt className="font-extrabold">Total yang harus dibayar</dt>
+              <dt className="font-extrabold">Estimasi ongkir</dt>
               <dd className="shrink-0 text-xl font-extrabold text-brand-600 tabular-nums dark:text-brand-400">
                 {formatIDR(quote.total)}
               </dd>
@@ -88,8 +88,7 @@ export function ReceiptModal({
           </dl>
 
           <p className="rounded-xl bg-brand-50 px-3 py-2.5 text-xs leading-relaxed text-brand-800 dark:bg-brand-500/10 dark:text-brand-200">
-            Catatan: rincian persis ini yang akan dikirim ke admin saat order. Tidak ada biaya
-            tambahan di luar yang tercantum — kecuali rutenya diubah.
+            Konfirmasi ongkir akhir dan biaya tambahan ke admin sebelum memesan.
           </p>
         </div>
       )}

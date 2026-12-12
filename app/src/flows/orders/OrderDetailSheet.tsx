@@ -43,7 +43,7 @@ export function OrderDetailSheet({ order, onClose, onOrderChanged }: OrderDetail
   const active = ACTIVE_ORDER_STATUSES.includes(order.status)
   const orderDisputes = (disputes ?? []).filter((report) => report.providerId === order.providerId)
 
-  const applyStatus = async (next: 'selesai' | 'dibatalkan') => {
+  const applyStatus = async (next: 'proses' | 'selesai' | 'dibatalkan') => {
     if (!order || updating) return
     setUpdating(true)
     try {
@@ -53,14 +53,16 @@ export function OrderDetailSheet({ order, onClose, onOrderChanged }: OrderDetail
         pushOrdersChanged()
         pushAppToast({
           icon: ORDER_STATUSES[updated.status].emoji,
-          title: updated.status === 'selesai' ? 'Pesanan selesai 🎉' : 'Pesanan dibatalkan',
+          title: updated.status === 'proses' ? 'Pesanan diproses' : updated.status === 'selesai' ? 'Pesanan selesai 🎉' : 'Pesanan dibatalkan',
           body:
-            updated.status === 'selesai'
+            updated.status === 'proses' ? 'Konfirmasi kamu tersimpan.' : updated.status === 'selesai'
               ? `Jangan lupa nilai ${updated.providerName} ⭐`
-              : 'Simulasi pembatalan tersimpan. Tidak ada pesan WhatsApp yang dikirim.',
+              : 'Pembatalan lokal tersimpan. Tidak ada pesan WhatsApp yang dikirim.',
         })
         setConfirmAction(null)
       }
+    } catch {
+      pushAppToast({icon: '⚠️', title: 'Status gagal disimpan', body: 'Periksa penyimpanan perangkat.'})
     } finally {
       setUpdating(false)
     }
@@ -80,8 +82,8 @@ export function OrderDetailSheet({ order, onClose, onOrderChanged }: OrderDetail
       setReporting(null)
       pushAppToast({
         icon: '📮',
-        title: 'Laporan terkirim',
-        body: `Pesanan ${order.id} dicatat — skor ${order.providerName} diturunkan sementara.`,
+        title: 'Laporan tersimpan',
+        body: `Pesanan ${order.id} dicatat di perangkat ini.`,
       })
     } finally {
       setSubmittingReport(false)
@@ -116,30 +118,31 @@ export function OrderDetailSheet({ order, onClose, onOrderChanged }: OrderDetail
           </p>
 
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-brand-600 dark:text-brand-400">
-            <Link
+            {order.providerId !== 'print-partner' && <Link
               to={`/provider/${order.providerId}`}
               className="transition-colors hover:text-brand-700 dark:hover:text-brand-300"
               onClick={onClose}
             >
               👤 Lihat profil &amp; ulasan
-            </Link>
+            </Link>}
             <a
               href={order.waUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="transition-colors hover:text-brand-700 dark:hover:text-brand-300"
             >
-              💬 Buka obrolan WhatsApp ↗
+              💬 Buka WhatsApp ↗
             </a>
           </div>
 
           {active && (
             <div className="space-y-2.5 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-800/40">
               <p className="text-xs font-extrabold text-neutral-700 dark:text-neutral-200">
-                Update alur pesanan (mock)
+                Perbarui status di perangkat ini
               </p>
               <p className="text-[11px] text-neutral-500 dark:text-neutral-400">{meta.hint}</p>
               <div className="flex flex-wrap gap-2">
+                {order.status === 'pending' && <Button size="sm" disabled={updating} onClick={() => applyStatus('proses')}>Admin sudah konfirmasi</Button>}
                 <Button
                   variant="secondary"
                   size="sm"
@@ -206,8 +209,7 @@ export function OrderDetailSheet({ order, onClose, onOrderChanged }: OrderDetail
               </div>
             )}
             <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
-              Skor keandalan {order.providerName} diturunkan sementara + saran provider pengganti
-              di profilnya.
+              Laporan hanya tersimpan di perangkat ini.
             </p>
           </div>
         </div>
@@ -243,7 +245,7 @@ export function OrderDetailSheet({ order, onClose, onOrderChanged }: OrderDetail
           ) : (
             <>
               Pesanan <span className="font-extrabold">{order.id}</span> dari {order.providerName}{' '}
-              akan dibatalkan — mock, tidak memengaruhi WhatsApp asli.
+              ditandai batal di perangkat ini. Hubungi admin untuk membatalkan di WhatsApp.
             </>
           )}
         </p>
@@ -264,14 +266,14 @@ export function OrderDetailSheet({ order, onClose, onOrderChanged }: OrderDetail
               Batal
             </Button>
             <Button variant="danger" block loading={submittingReport} onClick={handleReport}>
-              Kirim laporan
+              Simpan laporan
             </Button>
           </div>
         }
       >
         <p className="text-sm text-neutral-600 dark:text-neutral-300">
           {order.providerEmoji} {order.providerName} — pesanan {order.id} akan dicatat sebagai
-          laporan anonim; skor keandalannya diturunkan sementara.
+          laporan lokal.
         </p>
       </Modal>
     </>

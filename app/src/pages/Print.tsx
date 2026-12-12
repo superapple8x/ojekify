@@ -12,11 +12,9 @@ export default function Print() {
 
   const file = draft.file
   const pageCount = file?.pageCount ?? 0
-  const counting = file !== null && file.pageCount === null
 
   function handleSelect(upload: PrintUpload) {
-    setDraft((current) => ({ ...current, file: upload }))
-
+    setDraft((current) => ({ ...current, file: upload, colorMode: 'bw', mixedBwEnd: 0 }))
   }
 
   function handleShopChange(patch: Partial<PrintDraft>) {
@@ -33,18 +31,14 @@ export default function Print() {
     })
   }
 
-  const canContinue = file !== null && file.pageCount !== null
-  const continueHint = !file
-    ? 'Unggah file PDF dulu.'
-    : counting
-      ? 'Masukkan jumlah halaman sesuai PDF sebelum melanjutkan.'
-      : undefined
+  const canContinue = file !== null
+  const continueHint = !file ? 'Unggah file PDF dulu.' : undefined
 
   const stepTitles = ['Unggah file 📄', 'Pengaturan cetak 🖨️', 'Ringkasan & order 💸']
   const stepSubtitles = [
-    'Masukkan jumlah halaman sesuai PDF. Tautan berkas dalam demo ini hanya contoh dan tidak dapat diunduh.',
+    'Periksa dokumen sebelum mengunggah. Siapa pun dengan tautan dapat mengunduh selama 24 jam.',
     'Persis seperti ditanyakan di fotokopian: warna, kertas, dan jilid.',
-    'Biaya cetak dan ongkir adalah estimasi simulasi berdasarkan jumlah halaman yang kamu masukkan.',
+    'Konfirmasi estimasi harga ke fotokopian sebelum mencetak.',
   ]
 
   return (
@@ -66,19 +60,17 @@ export default function Print() {
         title={stepTitles[step]}
         subtitle={stepSubtitles[step]}
         onBack={step > 0 ? () => setStep((step - 1) as PrintStepIndex) : undefined}
-        onContinue={
-          step === 0
-            ? () => setStep(1)
-            : step === 1
-              ? () => setStep(2)
-              : undefined
-        }
+        onContinue={step === 0 ? () => setStep(1) : step === 1 ? () => setStep(2) : undefined}
         continueDisabled={!canContinue}
         continueHint={step === 0 ? continueHint : undefined}
         continueLabel={step === 1 ? 'Lihat ringkasan' : 'Lanjut'}
       >
         {step === 0 ? (
-          <UploadStep file={file} onSelect={handleSelect} onPageCount={(count) => setDraft((current) => ({ ...current, file: current.file ? { ...current.file, pageCount: count } : null }))} onRemove={() => setDraft({ ...draft, file: null })} />
+          <UploadStep
+            file={file}
+            onSelect={handleSelect}
+            onRemove={() => setDraft({ ...draft, file: null })}
+          />
         ) : step === 1 ? (
           <ShopStep
             pageCount={pageCount}

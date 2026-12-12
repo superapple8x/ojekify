@@ -18,22 +18,6 @@ function Hint({ children }: { children: React.ReactNode }) {
 }
 
 export function ExtrasStep({ service, extras, onChange }: ExtrasStepProps) {
-  if (service === 'ride') {
-    return (
-      <div className="space-y-4">
-        <Hint>Naik ojek nggak ada biaya tambahan — cukup ketentuan di langkah sebelumnya.</Hint>
-      </div>
-    )
-  }
-
-  if (service === 'print') {
-    return (
-      <div className="space-y-4">
-        <Hint>Detail cetak (jumlah file, kertas, warna) diatur di alur "Cetak & Antar" — nanti ya.</Hint>
-      </div>
-    )
-  }
-
   if (service === 'food' || service === 'send') {
     const label = service === 'food' ? 'Berapa porsi?' : 'Berapa barang/bingkisan?'
     const unit = service === 'food' ? 'porsi' : 'barang'
@@ -50,8 +34,7 @@ export function ExtrasStep({ service, extras, onChange }: ExtrasStepProps) {
           onChange={(v) => onChange({ ...extras, itemCount: v })}
         />
         <Hint>
-          Provider tertentu menambah <b>Cas Kelipatan Item</b> mulai 5 unit — lihat rinciannya di
-          "Transparent Receipt" nanti.
+          Beberapa jasa menambah biaya mulai 5 item. Periksa rincian ongkir.
         </Hint>
       </div>
     )
@@ -63,8 +46,8 @@ export function ExtrasStep({ service, extras, onChange }: ExtrasStepProps) {
 
   return (
     <div className="space-y-5">
-      <div role="radiogroup" aria-label="Jenis errand">
-        <div className="mb-3 text-sm font-semibold">Jasanya apa?</div>
+      <div role="group" aria-label="Jenis errand">
+        <div className="mb-3 text-sm font-semibold">Jenis jasa</div>
         <div className="flex flex-wrap gap-2">
           {ERRAND_KINDS.map((err) => (
             <Chip

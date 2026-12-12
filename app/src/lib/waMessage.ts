@@ -51,12 +51,12 @@ function fieldValue(field: WaFieldId, input: WaMessageInput): string | undefined
 
 function fareSummary(quote: Quote): string {
   if (quote.lines.length <= 1) {
-    return `*Harga sepakat dari App:* ${formatIDR(quote.total)}`
+    return `*Estimasi ongkir PilihJek (mohon konfirmasi):* ${formatIDR(quote.total)}`
   }
   const breakdown = quote.lines
     .map((line) => `${line.label}: ${formatIDR(line.amount)}`)
     .join(', ')
-  return `*Harga sepakat dari App:* ${formatIDR(quote.total)}\n(${breakdown})`
+  return `*Estimasi ongkir PilihJek (mohon konfirmasi):* ${formatIDR(quote.total)}\n(${breakdown})`
 }
 
 export function buildWaMessage(input: WaMessageInput): string {
@@ -74,6 +74,10 @@ export function buildWaMessage(input: WaMessageInput): string {
     if (value) parts.push(`${WA_FIELD_LABELS[field]}: ${value}`)
   }
 
+  for (const field of ['items','notes'] as const) {
+    const value = fieldValue(field, input)
+    if (value && !template.fields.includes(field)) parts.push(`${WA_FIELD_LABELS[field]}: ${value}`)
+  }
   let message = template.greeting
   if (parts.length > 0) {
     message = message ? `${message}\n${parts.join(glue)}` : parts.join(glue)

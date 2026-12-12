@@ -13,7 +13,7 @@ export const ORDER_STATUSES: Record<OrderStatus, OrderStatusMeta> = {
     label: 'Menunggu konfirmasi',
     emoji: '⏳',
     variant: 'warning',
-    hint: 'Admin belum balas di WhatsApp — biasanya < 15 menit.',
+    hint: 'Tandai diproses setelah admin mengonfirmasi di WhatsApp.',
   },
   proses: {
     label: 'Lagi diurus',

@@ -49,6 +49,7 @@ export interface ItemCas {
 
 export interface NightCas {
   from: number
+  until?: number
   fee: number
 }
 
@@ -115,6 +116,8 @@ export interface ServiceExtras {
 }
 
 export interface QuoteRequest {
+  pickup?: SelectedPlace
+  dropoff?: SelectedPlace
   service: ServiceId
   pickupZoneId: string
   dropoffZoneId: string
@@ -130,6 +133,7 @@ export interface ReceiptLine {
 }
 
 export interface Quote {
+  basis: 'poster' | 'simulation'
   providerId: string
   service: ServiceId
   pickupZoneId: string
@@ -213,11 +217,6 @@ export interface LeaderboardEntry {
   emoji: string
 }
 
-export interface PdfDescriptor {
-  name: string
-  sizeBytes: number
-}
-
 export type DisputeKind = 'ghosted' | 'no-show'
 
 export interface DisputeReport {
@@ -299,9 +298,6 @@ export interface ApiClient {
   getDisputes(): Promise<DisputeReport[]>
   getQuote(providerId: string, request: QuoteRequest): Promise<Quote | undefined>
   compareQuote(request: QuoteRequest): Promise<ComparisonResult>
-  countPdfPages(pdf: PdfDescriptor): Promise<number>
-  /** Tautan unduh aman (mock: cloud print link, real: one-time URL). */
-  getPrintFileLink(pdf: PdfDescriptor): Promise<string>
   placeOrder(input: PlaceOrderInput): Promise<OrderItem>
   getOrders(): Promise<OrderItem[]>
   /** Alur status mock: pending/proses → selesai|dibatalkan. */

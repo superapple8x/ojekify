@@ -9,7 +9,6 @@ import type {
   LeaderboardEntry,
   OrderItem,
   OrderStatus,
-  PdfDescriptor,
   PlaceOrderInput,
   Provider,
   ProviderReview,
@@ -24,7 +23,6 @@ import { PROVIDERS, SERVICES } from './providers'
 import { ZONES } from './zones'
 import { compareQuotes, computeQuote } from './priceEngine'
 import { LEADERBOARD, LEADERBOARD_WEEK, REVIEWS, INDIVIDUAL_REVIEWS } from './reviews'
-import { mockPdfPageCount, mockPrintFileLink } from './print'
 
 export type {
   ApiClient,
@@ -49,7 +47,6 @@ export type {
   PaperSizeId,
   PaperWeightId,
   PaymentMethod,
-  PdfDescriptor,
   PlaceOrderInput,
   PlaceSource,
   PriceConditions,
@@ -84,7 +81,7 @@ export { CAMPUS_CENTER, ZONES, ZONES_BY_ID, getZone } from './zones'
 export { PROVIDERS, PROVIDERS_BY_ID, SERVICES, ERRAND_KINDS, VIBE_TAGS } from './providers'
 export { computeQuote, compareQuotes, distanceKm, getQuote } from './priceEngine'
 export { REVIEWS, REVIEWS_BY_PROVIDER, INDIVIDUAL_REVIEWS, LEADERBOARD, LEADERBOARD_WEEK } from './reviews'
-export { BINDINGS, BINDINGS_BY_ID, COLOR_MODES, DEFAULT_PRINT_DRAFT, PAPER_SIZES, PAPER_WEIGHTS, PRINT_PARTNER, PRINT_RATES, estimatePrintDeliveryFee, estimatePrintJob, mockPrintFileLink } from './print'
+export { BINDINGS, BINDINGS_BY_ID, COLOR_MODES, DEFAULT_PRINT_DRAFT, PAPER_SIZES, PAPER_WEIGHTS, PRINT_PARTNER, PRINT_RATES, estimatePrintDeliveryFee, estimatePrintJob } from './print'
 export type { PrintDeliveryEstimate, PrintJobEstimate } from './print'
 
 const latencyMs = () => 80 + Math.round(Math.random() * 220)
@@ -107,71 +104,8 @@ const REVIEWS_KEY = 'pilihjek-reviews'
 const INDIVIDUAL_REVIEWS_KEY = 'pilihjek-individual-reviews'
 const DISPUTES_KEY = 'pilihjek-disputes'
 
-// Review hook: 45 menit setelah order, mock "push" menawarkan review.
+// Review hook: 45 menit setelah selesai, mock "push" menawarkan review.
 const REVIEW_HOOK_MS = 45 * 60 * 1000
-
-// Seed demo orders 1×: halaman /pesanan langsung bisa diperagakan
-// dengan beragam status, dan tetap aman karena flag terpisah dari data order.
-const ORDERS_SEEDED_KEY = 'pilihjek-orders-seeded'
-
-function seedOrdersOnce(): OrderItem[] {
-  const seeded = localStorage.getItem(ORDERS_SEEDED_KEY)
-  if (seeded) return readStore<OrderItem[]>(ORDERS_KEY, [])
-  const HOUR = 60 * 60 * 1000
-  const DAY = 24 * HOUR
-  const now = Date.now()
-  const demo: OrderItem[] = [
-    {
-      id: 'OPS-DEMO-1',
-      createdAt: now - 2 * HOUR,
-      status: 'selesai',
-      providerId: 'kuy-jek',
-      providerName: 'Kuy Jek',
-      providerEmoji: '🛺',
-      serviceLabel: 'Food Delivery',
-      pickupName: 'Kantin Biru',
-      dropoffName: 'Asrama Putra',
-      total: 19000,
-      waUrl: 'https://wa.me/6281234567890?text=Order-DEMO-1',
-      reviewPendingAt: null,
-    },
-    {
-      id: 'OPS-DEMO-2',
-      createdAt: now - 9 * HOUR,
-      status: 'proses',
-      providerId: 'kampus-jek',
-      providerName: 'KampusJek',
-      providerEmoji: '🏫',
-      serviceLabel: 'Ride',
-      pickupName: 'Gerbang Utama',
-      dropoffName: 'Fakultas Teknik',
-      total: 11000,
-      waUrl: 'https://wa.me/6289876543210?text=Order-DEMO-2',
-      reviewPendingAt: null,
-    },
-    {
-      id: 'OPS-DEMO-3',
-      createdAt: now - 3 * DAY - 4 * HOUR,
-      status: 'dibatalkan',
-      providerId: 'print-kuy',
-      providerName: 'PrintKuy',
-      providerEmoji: '🖨️',
-      serviceLabel: 'Print & Antar',
-      pickupName: 'Fotokopian Campus',
-      dropoffName: 'Perpustakaan Pusat',
-      total: 23500,
-      waUrl: 'https://wa.me/6285551234567?text=Order-DEMO-3',
-      reviewPendingAt: null,
-    },
-  ]
-  writeStore(ORDERS_KEY, demo)
-  try {
-    localStorage.setItem(ORDERS_SEEDED_KEY, '1')
-  } catch {
-    // private mode — seed boleh terulang
-  }
-  return demo
-}
 
 function readStore<T>(key: string, fallback: T): T {
   try {
@@ -186,7 +120,7 @@ function writeStore<T>(key: string, value: T): void {
   try {
     localStorage.setItem(key, JSON.stringify(value))
   } catch {
-    // storage penuh / private mode — pretend it worked
+    if (key === ORDERS_KEY) throw new Error('Riwayat tidak dapat disimpan')
   }
 }
 
@@ -253,7 +187,7 @@ export class MockApiClient implements ApiClient {
       id: `NOT-${Date.now()}-${Math.floor(Math.random() * 999)}`,
       kind: 'dispute-logged',
       title: 'Laporan diterima 📮',
-      body: `Kami catat: ${input.providerName} ${input.providerEmoji} — skor keandalannya diturunkan sementara.`,
+      body: `Kami catat: ${input.providerName} ${input.providerEmoji} — laporan disimpan di perangkat ini.`,
       at: Date.now(),
       read: false,
     }
@@ -278,21 +212,13 @@ export class MockApiClient implements ApiClient {
     return simulateNetwork(compareQuotes(PROVIDERS, request))
   }
 
-  countPdfPages(pdf: PdfDescriptor): Promise<number> {
-    return simulateNetwork(mockPdfPageCount(pdf))
-  }
-
-  getPrintFileLink(pdf: PdfDescriptor): Promise<string> {
-    return simulateNetwork(mockPrintFileLink(pdf))
-  }
-
   placeOrder(input: PlaceOrderInput): Promise<OrderItem> {
     const order: OrderItem = {
       id: `OPS-${Date.now()}-${Math.floor(Math.random() * 999)}`,
       createdAt: Date.now(),
       status: 'pending',
       ...input,
-      reviewPendingAt: Date.now() + REVIEW_HOOK_MS,
+      reviewPendingAt: null,
     }
     writeStore(ORDERS_KEY, [...readStore<OrderItem[]>(ORDERS_KEY, []), order])
     const notification: AppNotification = {
@@ -311,7 +237,7 @@ export class MockApiClient implements ApiClient {
   }
 
   getOrders(): Promise<OrderItem[]> {
-    return simulateNetwork(seedOrdersOnce())
+    return Promise.resolve(readStore<OrderItem[]>(ORDERS_KEY, []).filter(order => !order.id.startsWith('OPS-DEMO-')))
   }
 
   updateOrderStatus(orderId: string, next: OrderStatus): Promise<OrderItem | undefined> {
@@ -319,11 +245,12 @@ export class MockApiClient implements ApiClient {
     const order = orders.find((candidate) => candidate.id === orderId)
     if (!order) return simulateNetwork(undefined)
     const ALLOWED_NEXT: Partial<Record<OrderStatus, OrderStatus[]>> = {
-      pending: ['selesai', 'dibatalkan'],
+      pending: ['proses', 'selesai', 'dibatalkan'],
       proses: ['selesai', 'dibatalkan'],
     }
     if (!ALLOWED_NEXT[order.status]?.includes(next)) return simulateNetwork(undefined)
-    const updated: OrderItem = { ...order, status: next }
+    const canReview = next === 'selesai' && PROVIDERS.some(p => p.id === order.providerId)
+    const updated: OrderItem = { ...order, status: next, reviewPendingAt: canReview ? Date.now() + REVIEW_HOOK_MS : null }
     writeStore(
       ORDERS_KEY,
       orders.map((candidate) => (candidate.id === orderId ? updated : candidate)),
@@ -346,7 +273,7 @@ export class MockApiClient implements ApiClient {
 
   getDueReviewHooks(now: number): Promise<DueReviewHook[]> {
     const hooks: DueReviewHook[] = readStore<OrderItem[]>(ORDERS_KEY, [])
-      .filter((order) => order.reviewPendingAt !== null && order.reviewPendingAt <= now)
+      .filter((order) => order.status === 'selesai' && order.reviewPendingAt !== null && order.reviewPendingAt <= now)
       .map((order) => ({
         orderId: order.id,
         providerId: order.providerId,

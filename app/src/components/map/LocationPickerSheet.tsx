@@ -340,6 +340,10 @@ export function LocationPickerSheet({
       size="lg"
       footer={
         <div className="space-y-2">
+          {nearest && !isFar && <p className="text-center text-xs" role="status">
+            Zona terdekat: <b>{nearest.zone.name}</b> · {Math.round(nearest.meters)} m
+            {nearest.meters > 150 && ' · Di luar titik tarif, konfirmasi harga.'}
+          </p>}
           <Button block disabled={!canConfirm} onClick={handleConfirm}>
             Gunakan lokasi ini
           </Button>
@@ -455,7 +459,7 @@ export function LocationPickerSheet({
               <div className="space-y-1.5">
                 <p className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">Zona populer</p>
                 <div className="flex flex-wrap gap-2">
-                  {ZONES.slice(0, 8).map((zone) => (
+                  {ZONES.map((zone) => (
                     <Chip
                       key={zone.id}
                       onClick={() => handleQuickPick(zone.id)}
@@ -502,7 +506,7 @@ export function LocationPickerSheet({
 
         {nearest && !isFar && (
           <p className="rounded-xl bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300" aria-live="polite">
-            Tarif dihitung dari zona terdekat: {nearest.zone.emoji} {nearest.zone.name} (± {Math.round(nearest.meters)} m)
+            Titik dipilih: {marker?.lat.toFixed(5)}, {marker?.lng.toFixed(5)}
           </p>
         )}
 

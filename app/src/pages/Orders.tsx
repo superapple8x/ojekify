@@ -49,7 +49,7 @@ export default function Orders() {
         </h1>
         <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
           Riwayat order via WhatsApp — tersimpan lokal di perangkatmu. Status bisa kamu update
-          sendiri (mock).
+          sendiri setelah mendapat kabar dari admin.
         </p>
       </header>
 

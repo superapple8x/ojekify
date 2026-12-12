@@ -18,32 +18,40 @@ export function RouteStep({ pickup, dropoff: dropoffPlace, onChange }: RouteStep
 
   const pickupZoneId = pickup?.zoneId ?? ''
   const bothChosen = Boolean(pickup && dropoffPlace)
-  const sameZone = Boolean(pickup && dropoffPlace && pickup.zoneId === dropoffPlace.zoneId)
+  const samePoint = Boolean(pickup && dropoffPlace && distanceKm(pickup, dropoffPlace) < 0.01)
 
   return (
-    <div className="space-y-5">
+    <div className="@container flex flex-col gap-3">
       {!bothChosen && (
         <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
-          Cari alamat, geser pin di peta, pakai GPS, atau pilih zona populer — tarif tetap dihitung dari zona
-          terdekat.
+          Cari alamat, geser pin di peta, pakai GPS, atau pilih zona populer — pilih dua titik berbeda.
         </p>
       )}
 
-      {bothChosen && !sameZone && pickup && dropoffPlace && (
+      {bothChosen && !samePoint && pickup && dropoffPlace && (
         <p className="rounded-xl bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
-          {pickup.label} → {dropoffPlace.label} ± {formatKm(distanceKm(pickup, dropoffPlace))}
+          {formatKm(distanceKm(pickup, dropoffPlace))} garis lurus
+          <a className="float-right underline lg:hidden" href="#hasil">
+            Lihat ongkir ↓
+          </a>
         </p>
       )}
 
-      {sameZone && (
-        <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-300" role="alert">
-          Zona jemput dan antar tidak boleh sama, pilih zona lain ya — geser pin sedikit atau pilih zona lain.
+      {samePoint && (
+        <p
+          className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-300"
+          role="alert"
+        >
+          Pilih dua titik berbeda (minimal 10 meter).
         </p>
       )}
 
       <div className="space-y-2">
         <p className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-          ⭐ Tempat tersimpan <span className="font-normal text-neutral-400 dark:text-neutral-500">— tap untuk mengisi jemputan</span>
+          ⭐ Tempat tersimpan{' '}
+          <span className="font-normal text-neutral-400 dark:text-neutral-500">
+            — tap untuk mengisi jemputan
+          </span>
         </p>
         {places.length > 0 ? (
           <div className="flex flex-wrap gap-2">
@@ -52,7 +60,7 @@ export function RouteStep({ pickup, dropoff: dropoffPlace, onChange }: RouteStep
               return (
                 <Chip
                   key={place.id}
-                  selected={pickupZoneId === place.zoneId}
+                  selected={pickup?.lat === place.lat && pickup.lng === place.lng}
                   onClick={() => {
                     const next: SelectedPlace = {
                       label: place.label,
@@ -79,7 +87,7 @@ export function RouteStep({ pickup, dropoff: dropoffPlace, onChange }: RouteStep
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
+      <div className="order-first grid gap-3 @lg:grid-cols-2 @lg:items-end">
         <div className="space-y-1.5">
           <label htmlFor="pickup" className="text-sm font-semibold">
             Jemput dari
@@ -107,7 +115,7 @@ export function RouteStep({ pickup, dropoff: dropoffPlace, onChange }: RouteStep
         </div>
       </div>
 
-      {bothChosen && !sameZone && (
+      {bothChosen && !samePoint && (
         <button
           type="button"
           onClick={() => onChange(dropoffPlace, pickup)}
@@ -118,31 +126,37 @@ export function RouteStep({ pickup, dropoff: dropoffPlace, onChange }: RouteStep
       )}
 
       {pickup && (
-        <form
-          className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-neutral-200 p-3.5 dark:border-neutral-800 sm:flex-row sm:items-center"
-          onSubmit={(event) => {
-            event.preventDefault()
-            savePlace(placeLabel || pickup.label, pickup)
-            setPlaceLabel('')
-          }}
-        >
-          <label htmlFor="place-label" className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-            Simpan jemputan ini 🏷️
-          </label>
-          <input
-            id="place-label"
-            type="text"
-            value={placeLabel}
-            onChange={(event) => setPlaceLabel(event.target.value)}
-            placeholder={`Label, mis. "${pickup.label}"`}
-            maxLength={40}
-            autoComplete="off"
-            className="h-10 w-full flex-1 rounded-xl border-2 border-neutral-200 bg-white px-3.5 text-sm font-semibold text-neutral-900 transition-colors focus:border-brand-500 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100"
-          />
-          <Button type="submit" size="sm" className="shrink-0" disabled={!pickupZoneId}>
-            Simpan
-          </Button>
-        </form>
+        <details>
+          <summary className="cursor-pointer text-sm font-bold">Simpan titik jemput</summary>
+          <form
+            className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-neutral-200 p-3.5 dark:border-neutral-800 @lg:flex-row @lg:items-center"
+            onSubmit={(event) => {
+              event.preventDefault()
+              savePlace(placeLabel || pickup.label, pickup)
+              setPlaceLabel('')
+            }}
+          >
+            <label
+              htmlFor="place-label"
+              className="text-xs font-semibold text-neutral-600 dark:text-neutral-300"
+            >
+              Simpan jemputan ini 🏷️
+            </label>
+            <input
+              id="place-label"
+              type="text"
+              value={placeLabel}
+              onChange={(event) => setPlaceLabel(event.target.value)}
+              placeholder={`Label, mis. "${pickup.label}"`}
+              maxLength={40}
+              autoComplete="off"
+              className="h-10 w-full flex-1 rounded-xl border-2 border-neutral-200 bg-white px-3.5 text-sm font-semibold text-neutral-900 transition-colors focus:border-brand-500 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100"
+            />
+            <Button type="submit" size="sm" className="shrink-0" disabled={!pickupZoneId}>
+              Simpan
+            </Button>
+          </form>
+        </details>
       )}
     </div>
   )

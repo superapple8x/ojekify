@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Route, CircleUserRound } from 'lucide-react'
 import { NavLink, Link } from 'react-router-dom'
 import { useTheme } from '../../hooks/useTheme'
 import { Button } from '../Button'
@@ -12,7 +13,7 @@ function Brand() {
         className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-lg shadow-md shadow-brand-500/30"
         aria-hidden
       >
-        🛺
+        <Route className="text-white" />
       </span>
       <span className="text-lg font-extrabold tracking-tight">
         Pilih<span className="text-brand-500">Jek</span>
@@ -56,7 +57,7 @@ export function Navbar() {
             aria-label="Profil kamu"
             className="grid size-11 place-items-center rounded-full text-lg transition-transform duration-150 hover:scale-105 active:scale-95"
           >
-            <span aria-hidden>👤</span>
+            <CircleUserRound aria-hidden />
           </Link>
           <Button
             variant="ghost"
